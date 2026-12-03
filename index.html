@@ -17,12 +17,14 @@
       <p class="sub">Dünyanın rastgele bir sokağına bırakılırsın, etrafına bakıp nerede olduğunu bulursun. Ya da coğrafya quizleriyle kendini dene.</p>
 
       <h3>Sokak görüntüsü modları</h3>
+      <div id="token-box">
       <label for="token">Mapillary erişim anahtarı</label>
       <input id="token" type="password" placeholder="MLY|1234567890|abcdef…" autocomplete="off" spellcheck="false">
       <p class="hint">
         Ücretsiz alınır: <a href="https://www.mapillary.com/dashboard/developers" target="_blank" rel="noopener">mapillary.com/dashboard/developers</a>
         → <em>Register application</em> → <em>Client token</em>. Anahtar yalnızca bu tarayıcıda saklanır.
       </p>
+      </div>
 
       <div class="modes">
         <button class="mode" data-mode="classic">
@@ -95,6 +97,18 @@
         <pre id="share-text"></pre>
         <button id="btn-share" class="secondary" type="button">Sonucu kopyala</button>
       </div>
+      <div id="board" hidden>
+        <div class="board-head">
+          <h3>Bugünün sıralaması</h3>
+          <button id="btn-board-refresh" class="link-btn" type="button">Yenile</button>
+        </div>
+        <div id="board-form">
+          <input id="nickname" type="text" maxlength="20" placeholder="Takma adın" autocomplete="nickname">
+          <button id="btn-submit-score" class="primary" type="button">Skoru gönder</button>
+        </div>
+        <p id="board-msg"></p>
+        <ol id="board-list"></ol>
+      </div>
       <div class="actions">
         <button id="btn-next" class="primary">Sonraki tur</button>
         <button class="secondary" data-action="menu" type="button" id="btn-result-menu">Menü</button>
@@ -141,9 +155,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.js"></script>
+  <script src="config.js"></script>
   <script src="util.js"></script>
   <script src="countries.js"></script>
   <script src="locations.js"></script>
+  <script src="leaderboard.js"></script>
   <script src="game.js"></script>
   <script src="quiz.js"></script>
   <script src="app.js"></script>

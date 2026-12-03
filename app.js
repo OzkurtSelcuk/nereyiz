@@ -23,20 +23,22 @@
     const el = $('menu-error');
     el.textContent = message;
     el.hidden = !message;
-    if (tokenProblem) {
+    if (tokenProblem && !CONFIG_TOKEN) {
       store.remove('token');
       $('token').focus();
     }
   }
 
+  const CONFIG_TOKEN = ((window.NEREYIZ_CONFIG || {}).MAPILLARY_TOKEN || '').trim();
+
   function startStreet(mode) {
-    const token = $('token').value.trim();
+    const token = CONFIG_TOKEN || $('token').value.trim();
     if (!token) {
       showMenu('Sokak görüntüsü modları için önce Mapillary erişim anahtarını girmelisin.');
       $('token').focus();
       return;
     }
-    store.set('token', token);
+    if (!CONFIG_TOKEN) store.set('token', token);
     $('menu-error').hidden = true;
     Street.start(mode, token);
   }
@@ -50,7 +52,10 @@
       store.remove('best');
     }
 
+    if (CONFIG_TOKEN) $('token-box').hidden = true;
+
     Street.init({ onMenu: showMenu });
+    Leaderboard.init();
     Quiz.init({ onMenu: showMenu });
 
     for (const btn of document.querySelectorAll('[data-mode]')) {

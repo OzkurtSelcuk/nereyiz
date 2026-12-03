@@ -25,6 +25,24 @@ Dünyanın rastgele bir sokağına bırakıldığın, etrafa bakıp haritada ner
 
 3. Tarayıcıda http://localhost:8123 adresini aç, anahtarı yapıştır ve oyna.
 
+## Günlük skor tablosu (Supabase)
+
+Günlük meydan okumayı bitirenler takma adlarıyla ortak bir tabloya yazılır. Kurulum (bir kez, ~5 dakika):
+
+1. https://supabase.com adresinde **New project** oluştur (ör. ad: `nereyiz`, bölge: Frankfurt).
+2. **SQL Editor → New query** aç, `supabase/nereyiz.sql` dosyasının içeriğini yapıştır ve **Run** de.
+3. **Project Settings → API Keys** sayfasından **Project URL** ve **publishable** anahtarı kopyala.
+4. `config.js` içinde `SUPABASE_URL` ve `SUPABASE_KEY` alanlarına yapıştır.
+   `secret` / `service_role` anahtarını asla buraya yazma.
+
+Kurallar (veritabanında zorunlu): herkes okuyabilir; skor sadece dün/bugün/yarın için eklenebilir;
+tur puanları 0-5000, toplam turların toplamına eşit olmalı; aynı tarayıcıdan günde tek skor;
+gönderilen skor değiştirilemez ve silinemez. Takma adla çalıştığı için kasıtlı sahte skor tamamen
+engellenemez; arkadaş grubu için yeterlidir.
+
+Arkadaşların her biri Mapillary anahtarı almasın istersen kendi anahtarını `config.js` içindeki
+`MAPILLARY_TOKEN` alanına yaz; menüdeki anahtar kutusu gizlenir.
+
 ## Dosyalar
 
 - `index.html`: ekranlar (başlangıç, oyun, sonuç)
@@ -33,6 +51,9 @@ Dünyanın rastgele bir sokağına bırakıldığın, etrafa bakıp haritada ner
 - `game.js`: sokak görüntüsü modları (konum bulma, puanlama, günlük, seri)
 - `quiz.js`: coğrafya quizleri
 - `countries.js`: ülke sınırları, Türkçe adlar, nokta hangi ülkede, siluet çizimi
+- `leaderboard.js`: günlük skor tablosu (Supabase)
+- `config.js`: Supabase ve Mapillary ayarları
+- `supabase/nereyiz.sql`: skor tablosu ve kuralları
 - `util.js`: ortak yardımcılar
 - `data/countries-50m.json`: ülke sınırları (Natural Earth, world-atlas)
 - `locations.js`: oyunun konum aradığı şehir ve bölgeler; yeni yer eklemek için bir satır eklemen yeterli

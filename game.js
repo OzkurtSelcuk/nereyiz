@@ -347,6 +347,7 @@ window.Street = (() => {
     ensureResultMap();
     $('summary').hidden = true;
     $('share').hidden = true;
+    $('board').hidden = true;
     $('result-bar-wrap').hidden = false;
     $('btn-next').hidden = false;
   }
@@ -456,6 +457,7 @@ window.Street = (() => {
       $('share').hidden = false;
       $('btn-share').textContent = 'Sonucu kopyala';
       $('btn-next').hidden = true;
+      Leaderboard.render(state.daily.key, state.results);
       return;
     }
 
