@@ -4,15 +4,17 @@ Dünyanın rastgele bir sokağına bırakıldığın, etrafa bakıp haritada ner
 
 ## Modlar
 
-**Sokak görüntüsü** (Mapillary anahtarı gerekir)
-- **Klasik:** 5 tur, haritaya iğne koy, uzaklığa göre en fazla 5000 puan
-- **Günlük meydan okuma:** o gün herkese aynı 5 konum, günde bir hak; sonuç emoji kareleriyle paylaşılır
-- **Ülke serisi:** sadece ülkeyi bil, yanılana kadar seri devam eder
+**Yazarak bil** (süreli; Tüm dünya, Avrupa, Asya, Afrika, Kuzey ve Orta Amerika, Güney Amerika, Okyanusya)
+- **Ülkeleri yaz:** bölgedeki bütün ülkeleri yaz, bildiklerin haritada yeşile boyanır
+- **Başkentler:** başkentleri istediğin sırayla yaz (Türkçe, İngilizce ya da yerel yazım kabul)
+- **Bayrakları yaz:** karışık bayrak duvarındaki ülkeleri yaz
 
-**Coğrafya quizleri** (anahtar gerekmez, 10 soru)
-- **Bayrak:** bayraktan ülkeyi bul
-- **Siluet:** sınırların şeklinden ülkeyi bul
-- **Haritada bul:** adı verilen ülkeyi isimsiz haritada işaretle
+Cevap doğru yazıldığı anda kabul edilir; büyük/küçük harf ve Türkçe karakterler önemsizdir.
+Süre bitince ya da pes edince bilinmeyenler kırmızıyla gösterilir. Her bölgenin rekoru ayrı tutulur.
+
+**Hızlı quizler** (10 soru): Bayrak, Siluet, Haritada bul
+
+**Sokak görüntüsü** (deneysel, Mapillary anahtarı gerekir): Klasik, Günlük meydan okuma, Ülke serisi
 
 ## Çalıştırma
 
@@ -49,7 +51,9 @@ Arkadaşların her biri Mapillary anahtarı almasın istersen kendi anahtarını
 - `style.css`: görünüm
 - `app.js`: menü ve modlar arası geçiş
 - `game.js`: sokak görüntüsü modları (konum bulma, puanlama, günlük, seri)
-- `quiz.js`: coğrafya quizleri
+- `typequiz.js`: yazarak bil quizleri
+- `quiz.js`: hızlı quizler
+- `data/meta.js`: ülke bölgeleri, başkentler ve alternatif adlar (world-countries verisi + Türkçe yazımlar)
 - `countries.js`: ülke sınırları, Türkçe adlar, nokta hangi ülkede, siluet çizimi
 - `leaderboard.js`: günlük skor tablosu (Supabase)
 - `config.js`: Supabase ve Mapillary ayarları

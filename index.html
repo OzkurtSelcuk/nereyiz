@@ -14,9 +14,48 @@
   <section id="screen-menu" class="screen">
     <div class="card menu">
       <h1>Nereyiz<span>?</span></h1>
-      <p class="sub">Dünyanın rastgele bir sokağına bırakılırsın, etrafına bakıp nerede olduğunu bulursun. Ya da coğrafya quizleriyle kendini dene.</p>
+      <p class="sub">Ne kadar coğrafya biliyorsun? Süre dolmadan ülkeleri, başkentleri ve bayrakları yaz, haritayı doldur.</p>
 
-      <h3>Sokak görüntüsü modları</h3>
+      <h3>Yazarak bil <small>süreli, istediğin bölgeyi seç</small></h3>
+      <div class="modes">
+        <button class="mode featured" data-type="countries">
+          <strong>Ülkeleri yaz</strong>
+          <span>Bir bölgedeki bütün ülkeleri yaz, harita yeşile boyansın.</span>
+          <em id="stat-type-countries"></em>
+        </button>
+        <button class="mode featured" data-type="capitals">
+          <strong>Başkentler</strong>
+          <span>Ülkelerin başkentlerini istediğin sırayla yaz.</span>
+          <em id="stat-type-capitals"></em>
+        </button>
+        <button class="mode featured" data-type="flags">
+          <strong>Bayrakları yaz</strong>
+          <span>Bayrak duvarındaki ülkeleri tek tek yaz.</span>
+          <em id="stat-type-flags"></em>
+        </button>
+      </div>
+
+      <h3>Hızlı quizler <small>10 soru</small></h3>
+      <div class="modes">
+        <button class="mode" data-quiz="flag">
+          <strong>Bayrak</strong>
+          <span>Bayrağa bak, hangi ülkenin olduğunu seç.</span>
+          <em id="stat-flag"></em>
+        </button>
+        <button class="mode" data-quiz="shape">
+          <strong>Siluet</strong>
+          <span>Sadece sınırların şekli var. Hangi ülke?</span>
+          <em id="stat-shape"></em>
+        </button>
+        <button class="mode" data-quiz="find">
+          <strong>Haritada bul</strong>
+          <span>Adı verilen ülkeyi isimsiz dünya haritasında işaretle.</span>
+          <em id="stat-find"></em>
+        </button>
+      </div>
+
+
+      <h3>Sokak görüntüsü <small>deneysel, Mapillary anahtarı gerekir</small></h3>
       <div id="token-box">
       <label for="token">Mapillary erişim anahtarı</label>
       <input id="token" type="password" placeholder="MLY|1234567890|abcdef…" autocomplete="off" spellcheck="false">
@@ -41,25 +80,6 @@
           <strong>Ülke serisi</strong>
           <span>Sadece ülkeyi bil. Yanılana kadar seri devam eder.</span>
           <em id="stat-streak"></em>
-        </button>
-      </div>
-
-      <h3>Coğrafya quizleri <small>anahtar gerekmez</small></h3>
-      <div class="modes">
-        <button class="mode" data-quiz="flag">
-          <strong>Bayrak</strong>
-          <span>Bayrağa bak, hangi ülkenin olduğunu seç.</span>
-          <em id="stat-flag"></em>
-        </button>
-        <button class="mode" data-quiz="shape">
-          <strong>Siluet</strong>
-          <span>Sadece sınırların şekli var. Hangi ülke?</span>
-          <em id="stat-shape"></em>
-        </button>
-        <button class="mode" data-quiz="find">
-          <strong>Haritada bul</strong>
-          <span>Adı verilen ülkeyi isimsiz dünya haritasında işaretle.</span>
-          <em id="stat-find"></em>
         </button>
       </div>
 
@@ -148,6 +168,47 @@
     </main>
   </section>
 
+  <!-- Yazarak bil -->
+  <section id="screen-typing" class="screen" hidden>
+    <header class="quiz-top">
+      <button class="menu-btn" data-action="menu" type="button">← Menü</button>
+      <h2 id="tq-title"></h2>
+      <div class="quiz-stats"><span id="tq-region-name"></span></div>
+    </header>
+
+    <main class="quiz-body">
+      <div id="tq-setup" class="tq-setup">
+        <p id="tq-intro"></p>
+        <h3>Bölge seç</h3>
+        <div id="tq-regions" class="modes"></div>
+      </div>
+
+      <div id="tq-play" hidden>
+        <div class="tq-bar">
+          <input id="tq-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <div class="tq-stat"><span class="k">Bilinen</span><span id="tq-count">0 / 0</span></div>
+          <div class="tq-stat"><span class="k">Süre</span><span id="tq-timer">0:00</span></div>
+          <button id="tq-giveup" class="secondary" type="button">Pes et</button>
+        </div>
+
+        <div id="tq-result" class="tq-result" hidden>
+          <div>
+            <h2 id="tq-result-title"></h2>
+            <p id="tq-result-detail"></p>
+          </div>
+          <div class="actions">
+            <button id="tq-again" class="primary" type="button">Tekrar oyna</button>
+            <button id="tq-choose" class="secondary" type="button">Bölge seç</button>
+          </div>
+        </div>
+
+        <div id="tq-map"></div>
+        <div id="tq-found"></div>
+        <div id="tq-grid"></div>
+      </div>
+    </main>
+  </section>
+
   <div id="loading" class="overlay" hidden>
     <div class="spinner"></div>
     <p id="loading-text">Yükleniyor…</p>
@@ -162,6 +223,8 @@
   <script src="leaderboard.js"></script>
   <script src="game.js"></script>
   <script src="quiz.js"></script>
+  <script src="data/meta.js"></script>
+  <script src="typequiz.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

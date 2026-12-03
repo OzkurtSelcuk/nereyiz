@@ -10,6 +10,9 @@
     $('stat-daily').textContent = Street.dailyStatus();
     const streak = store.get('best.streak', 0);
     $('stat-streak').textContent = streak ? `En uzun seri: ${streak}` : '';
+    for (const kind of ['countries', 'capitals', 'flags']) {
+      $(`stat-type-${kind}`).textContent = TypeQuiz.bestSummary(kind);
+    }
     for (const kind of ['flag', 'shape', 'find']) {
       const best = Quiz.best(kind);
       $(`stat-${kind}`).textContent = best !== null ? `Rekor: ${best} / ${Quiz.QUESTIONS}` : '';
@@ -65,6 +68,14 @@
     Street.init({ onMenu: showMenu });
     Leaderboard.init();
     Quiz.init({ onMenu: showMenu });
+    TypeQuiz.init({ onMenu: showMenu });
+
+    for (const btn of document.querySelectorAll('[data-type]')) {
+      btn.addEventListener('click', () => {
+        $('menu-error').hidden = true;
+        TypeQuiz.open(btn.dataset.type, showMenu);
+      });
+    }
 
     for (const btn of document.querySelectorAll('[data-mode]')) {
       btn.addEventListener('click', () => startStreet(btn.dataset.mode));
@@ -78,6 +89,10 @@
     for (const btn of document.querySelectorAll('[data-action="menu"]')) {
       btn.addEventListener('click', () => {
         if (!$('screen-quiz').hidden) return showMenu();
+        if (!$('screen-typing').hidden) {
+          TypeQuiz.leave();
+          return showMenu();
+        }
         if (Street.confirmLeave()) showMenu();
       });
     }
