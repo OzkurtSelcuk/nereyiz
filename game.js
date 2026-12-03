@@ -1,112 +1,78 @@
-/* Nereyiz? — konum tahmin oyunu
- * Sokak görüntüleri: Mapillary (mapillary-js + Graph API)
- * Harita: Leaflet + CARTO karoları
+/* Sokak görüntüsü modları: Klasik, Günlük meydan okuma, Ülke serisi
+ * Görüntüler: Mapillary (mapillary-js + Graph API). Harita: Leaflet + OpenStreetMap.
  */
-(() => {
+window.Street = (() => {
   'use strict';
+
+  const { $, show, store, setLoading, fmt, formatKm } = U;
 
   const ROUNDS = 5;
   const MAX_POINTS = 5000;
-  const SCORE_SCALE_KM = 2000;      // Puanın ne hızla düştüğü (dünya haritası ölçeği)
-  const SEARCH_BOX_DEG = 0.01;      // Bir denemede aranan kutunun yarı genişliği (~1 km)
-  const MAX_ATTEMPTS = 30;          // Bir tur için en fazla konum arama denemesi
-  const TOKEN_KEY = 'nereyiz.token';
-  const BEST_KEY = 'nereyiz.best';
-
-  const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-
-  const $ = (id) => document.getElementById(id);
+  const SCORE_SCALE_KM = 2000;   // Puanın uzaklıkla ne hızla düştüğü
+  const SEARCH_BOX_DEG = 0.01;   // Bir denemede aranan kutunun yarı genişliği (~1 km)
+  const MAX_ATTEMPTS = 30;       // Bir tur için en fazla konum arama denemesi
 
   const state = {
+    mode: 'classic',      // classic | daily | streak
     token: '',
+    session: 0,           // Menüye dönünce yarım kalan yüklemeleri iptal etmek için
     round: 0,
-    results: [],      // { target:{lat,lng}, guess:{lat,lng}, km, points }
-    target: null,     // {lat, lng, imageId}
-    guess: null,      // L.LatLng
+    results: [],
+    target: null,         // { lat, lng, imageId, country }
+    guess: null,          // L.LatLng (klasik / günlük)
+    guessCountry: null,   // ülke (seri)
+    streak: 0,
+    rng: Math.random,
     usedSeeds: new Set(),
+    daily: null,          // { key, number, date }
   };
 
+  let onMenu = () => {};
   let viewer = null;
   let guessMap = null;
   let guessMarker = null;
+  let countryLayer = null;
+  let selectedLayer = null;
   let resultMap = null;
   let resultLayer = null;
 
   class TokenError extends Error {}
 
-  // ---------- Yardımcılar ----------
+  const COUNTRY_STYLE = { color: '#5b6577', weight: 0.7, fillColor: '#ffb547', fillOpacity: 0 };
+  const COUNTRY_HOVER = { fillOpacity: 0.25 };
+  const COUNTRY_SELECTED = { color: '#1f6fe0', weight: 2, fillColor: '#4f9dff', fillOpacity: 0.45 };
 
-  function show(screenId) {
-    for (const id of ['screen-start', 'screen-game', 'screen-result']) {
-      $(id).hidden = id !== screenId;
-    }
-  }
-
-  function haversineKm(a, b) {
-    const R = 6371;
-    const toRad = (d) => (d * Math.PI) / 180;
-    const dLat = toRad(b.lat - a.lat);
-    const dLng = toRad(b.lng - a.lng);
-    const h = Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
-  }
+  // ---------- Puan ----------
 
   function scoreFor(km) {
     if (km < 0.05) return MAX_POINTS;
     return Math.round(MAX_POINTS * Math.exp(-km / SCORE_SCALE_KM));
   }
 
-  function formatKm(km) {
-    if (km < 1) return `${Math.round(km * 1000)} m`;
-    if (km < 100) return `${km.toFixed(1).replace('.', ',')} km`;
-    return `${Math.round(km).toLocaleString('tr-TR')} km`;
-  }
-
-  function fmt(n) {
-    return n.toLocaleString('tr-TR');
-  }
-
-  function pinIcon(kind, label = '') {
-    return L.divIcon({
-      className: '',
-      html: `<div class="pin ${kind} ${label ? 'pin-label' : ''}">${label}</div>`,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-    });
-  }
-
-  function addTiles(map) {
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(map);
-  }
-
-  function setLoading(on, text = 'Konum aranıyor…') {
-    $('loading').hidden = !on;
-    $('loading-text').textContent = text;
+  function totalScore(results = state.results) {
+    return results.reduce((sum, r) => sum + (r.points || 0), 0);
   }
 
   // ---------- Konum bulma ----------
 
   function pickSeed() {
     const all = window.NEREYIZ_SEEDS;
-    let candidates = all.filter((_, i) => !state.usedSeeds.has(i));
+    let candidates = all.map((s, i) => i).filter((i) => !state.usedSeeds.has(i));
     if (candidates.length === 0) {
       state.usedSeeds.clear();
-      candidates = all;
+      candidates = all.map((s, i) => i);
     }
-    const seed = candidates[Math.floor(Math.random() * candidates.length)];
-    return { seed, index: all.indexOf(seed) };
+    const index = candidates[Math.floor(state.rng() * candidates.length)];
+    return { seed: all[index], index };
   }
 
-  function jitter(seed) {
-    // Tohum noktası etrafında, verilen yarıçap içinde rastgele bir nokta
-    const [lat, lng, radiusKm] = seed;
-    const r = radiusKm * Math.sqrt(Math.random());
-    const theta = Math.random() * 2 * Math.PI;
-    const dLat = (r * Math.cos(theta)) / 111;
-    const dLng = (r * Math.sin(theta)) / (111 * Math.cos((lat * Math.PI) / 180));
-    return { lat: lat + dLat, lng: lng + dLng };
+  function jitter([lat, lng, radiusKm]) {
+    const r = radiusKm * Math.sqrt(state.rng());
+    const theta = state.rng() * 2 * Math.PI;
+    return {
+      lat: lat + (r * Math.cos(theta)) / 111,
+      lng: lng + (r * Math.sin(theta)) / (111 * Math.cos((lat * Math.PI) / 180)),
+    };
   }
 
   async function queryImages(center) {
@@ -145,8 +111,9 @@
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const { seed, index } = pickSeed();
       const { images, apiError } = await queryImages(jitter(seed));
+      // Görüntü seçimi her zaman rastgele sayı tüketsin: günlük modda herkes aynı sırayı izler
+      const pickRoll = state.rng();
       if (apiError) {
-        // Üst üste hata geliyorsa beklemeden vazgeç
         if (++errorsInRow >= 4) {
           throw new Error(`Mapillary yanıt vermedi (${apiError}). Anahtarını kontrol et ya da biraz sonra tekrar dene.`);
         }
@@ -155,13 +122,19 @@
       errorsInRow = 0;
       if (images.length === 0) continue;
 
-      // 360° görüntüleri tercih et
+      // 360° görüntüleri tercih et; sırayı sabitle ki günlük modda herkese aynısı çıksın
       const panos = images.filter((img) => img.is_pano);
-      const pool = panos.length ? panos : images;
-      const img = pool[Math.floor(Math.random() * pool.length)];
-      state.usedSeeds.add(index);
+      const pool = (panos.length ? panos : images).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      const img = pool[Math.floor(pickRoll * pool.length)];
       const [lng, lat] = img.geometry.coordinates;
-      return { lat, lng, imageId: img.id };
+
+      let country = null;
+      if (state.mode === 'streak') {
+        country = Countries.find(lat, lng);
+        if (!country) continue;
+      }
+      state.usedSeeds.add(index);
+      return { lat, lng, imageId: img.id, country };
     }
     throw new Error('Uygun bir konum bulunamadı. İnternet bağlantını kontrol edip tekrar dene.');
   }
@@ -177,9 +150,9 @@
         component: { cover: false },
       });
       await new Promise((resolve, reject) => {
-        const onImage = () => { viewer.off('image', onImage); resolve(); };
+        const timer = setTimeout(() => reject(new Error('Görüntü yüklenemedi')), 15000);
+        const onImage = () => { clearTimeout(timer); viewer.off('image', onImage); resolve(); };
         viewer.on('image', onImage);
-        setTimeout(() => reject(new Error('Görüntü yüklenemedi')), 15000);
       });
     } else {
       await viewer.moveTo(imageId);
@@ -191,138 +164,306 @@
 
   function initGuessMap() {
     if (guessMap) return;
-    guessMap = L.map('guess-map', { worldCopyJump: true, zoomControl: true }).setView([25, 10], 1);
-    addTiles(guessMap);
+    guessMap = L.map('guess-map', { worldCopyJump: true }).setView([25, 10], 1);
+    U.addTiles(guessMap);
     guessMap.on('click', (e) => {
+      if (state.mode === 'streak') return;   // seride ülkeye tıklanır
       state.guess = e.latlng.wrap();
       if (guessMarker) guessMarker.setLatLng(e.latlng);
-      else guessMarker = L.marker(e.latlng, { icon: pinIcon('guess') }).addTo(guessMap);
-      const btn = $('btn-guess');
-      btn.disabled = false;
-      btn.textContent = 'Tahmin et';
+      else guessMarker = L.marker(e.latlng, { icon: U.pinIcon('guess') }).addTo(guessMap);
+      setGuessButton('Tahmin et', true);
     });
-
-    // Kutu büyüyüp küçülünce harita boyutunu güncelle
     $('guess-map').addEventListener('transitionend', () => guessMap.invalidateSize());
+  }
+
+  function ensureCountryLayer() {
+    if (countryLayer) return;
+    countryLayer = L.geoJSON(Countries.featureCollection(), {
+      renderer: L.canvas({ padding: 0.5 }),
+      style: () => COUNTRY_STYLE,
+      onEachFeature: (feature, layer) => {
+        layer.on('click', () => selectCountry(feature.properties.id, layer));
+        layer.on('mouseover', () => { if (layer !== selectedLayer) layer.setStyle(COUNTRY_HOVER); });
+        layer.on('mouseout', () => { if (layer !== selectedLayer) layer.setStyle(COUNTRY_STYLE); });
+      },
+    });
+  }
+
+  function selectCountry(id, layer) {
+    if (selectedLayer) selectedLayer.setStyle(COUNTRY_STYLE);
+    selectedLayer = layer;
+    layer.setStyle(COUNTRY_SELECTED);
+    state.guessCountry = Countries.byId(id);
+    setGuessButton(`Tahmin et: ${state.guessCountry.name}`, true);
+  }
+
+  function setGuessButton(text, enabled) {
+    const btn = $('btn-guess');
+    btn.textContent = text;
+    btn.disabled = !enabled;
   }
 
   function resetGuessMap() {
     state.guess = null;
+    state.guessCountry = null;
     if (guessMarker) { guessMarker.remove(); guessMarker = null; }
-    const btn = $('btn-guess');
-    btn.disabled = true;
-    btn.textContent = 'Haritaya iğne koy';
+    if (selectedLayer) { selectedLayer.setStyle(COUNTRY_STYLE); selectedLayer = null; }
+
+    if (state.mode === 'streak') {
+      ensureCountryLayer();
+      if (!guessMap.hasLayer(countryLayer)) countryLayer.addTo(guessMap);
+      setGuessButton('Haritada bir ülke seç', false);
+    } else {
+      if (countryLayer && guessMap.hasLayer(countryLayer)) countryLayer.remove();
+      setGuessButton('Haritaya iğne koy', false);
+    }
     $('guess-box').classList.remove('open');
     guessMap.setView([25, 10], 1);
     guessMap.invalidateSize();
   }
 
+  function updateHud() {
+    if (state.mode === 'streak') {
+      $('hud-k1').textContent = 'Seri';
+      $('hud-v1').textContent = String(state.streak);
+      $('hud-k2').textContent = 'Rekor';
+      $('hud-v2').textContent = String(store.get('best.streak', 0));
+    } else {
+      $('hud-k1').textContent = state.mode === 'daily' ? `Günlük #${state.daily.number}` : 'Tur';
+      $('hud-v1').textContent = `${Math.min(state.round + 1, ROUNDS)} / ${ROUNDS}`;
+      $('hud-k2').textContent = 'Puan';
+      $('hud-v2').textContent = fmt(totalScore());
+    }
+  }
+
   // ---------- Oyun akışı ----------
 
+  async function start(mode, token) {
+    const session = ++state.session;
+    if (viewer && token !== state.token) { viewer.remove(); viewer = null; }
+    Object.assign(state, {
+      mode, token, round: 0, results: [], target: null, streak: 0,
+      rng: Math.random, daily: null,
+    });
+    state.usedSeeds.clear();
+
+    if (mode === 'daily') {
+      const now = new Date();
+      state.daily = { key: U.todayKey(now), number: U.dailyNumber(now), date: now };
+      const record = store.get(`daily.${state.daily.key}`);
+      if (record) {
+        // Bugün zaten oynandı (ya da yarıda bırakıldı): sonucu göster
+        state.results = record.results;
+        if (!record.done) store.set(`daily.${state.daily.key}`, { ...record, done: true });
+        return showFinal();
+      }
+      store.set(`daily.${state.daily.key}`, { results: [], done: false });
+      state.rng = U.seededRandom(`nereyiz-gunluk-${state.daily.key}`);
+    }
+
+    if (mode === 'streak') {
+      setLoading(true, 'Ülke sınırları yükleniyor…');
+      try {
+        await Countries.load();
+      } catch (err) {
+        setLoading(false);
+        return onMenu(err.message);
+      }
+      if (session !== state.session) return;
+    }
+
+    startRound();
+  }
+
   async function startRound() {
+    const session = state.session;
     show('screen-game');
     initGuessMap();
     resetGuessMap();
-    $('hud-round').textContent = `${state.round + 1} / ${ROUNDS}`;
-    $('hud-score').textContent = fmt(totalScore());
-    setLoading(true);
+    updateHud();
+    setLoading(true, 'Konum aranıyor…');
 
     for (let tries = 0; tries < 3; tries++) {
       try {
-        state.target = await findLocation();
+        const target = await findLocation();
+        if (session !== state.session) return;
+        state.target = target;
         setLoading(true, 'Görüntü yükleniyor…');
-        await showImage(state.target.imageId);
+        await showImage(target.imageId);
+        if (session !== state.session) return;
         setLoading(false);
         return;
       } catch (err) {
-        if (err instanceof TokenError) return backToStart(err.message, true);
-        if (tries === 2) return backToStart(err.message);
+        if (session !== state.session) return;
+        if (err instanceof TokenError) { setLoading(false); return onMenu(err.message, true); }
+        if (tries === 2 || /Mapillary yanıt/.test(err.message)) { setLoading(false); return onMenu(err.message); }
         setLoading(true, 'Başka bir konum deneniyor…');
       }
     }
   }
 
-  function totalScore() {
-    return state.results.reduce((sum, r) => sum + r.points, 0);
-  }
-
   function submitGuess() {
-    if (!state.guess || !state.target) return;
+    if (!state.target || $('screen-game').hidden || !$('loading').hidden) return;
+    if (state.mode === 'streak') return submitCountryGuess();
+    if (!state.guess) return;
+
     const target = { lat: state.target.lat, lng: state.target.lng };
     const guess = { lat: state.guess.lat, lng: state.guess.lng };
-    const km = haversineKm(target, guess);
+    const km = U.haversineKm(target, guess);
     const points = scoreFor(km);
     state.results.push({ target, guess, km, points });
     state.round += 1;
+    if (state.mode === 'daily') {
+      store.set(`daily.${state.daily.key}`, { results: state.results, done: false });
+    }
     showRoundResult();
   }
+
+  function submitCountryGuess() {
+    if (!state.guessCountry) return;
+    const answer = state.target.country;
+    const correct = state.guessCountry.id === answer.id;
+    if (correct) {
+      state.streak += 1;
+      if (state.streak > store.get('best.streak', 0)) store.set('best.streak', state.streak);
+    }
+    showStreakResult(correct, answer, state.guessCountry);
+  }
+
+  // ---------- Sonuç ekranları ----------
 
   function ensureResultMap() {
     if (!resultMap) {
       resultMap = L.map('result-map', { worldCopyJump: true });
-      addTiles(resultMap);
+      U.addTiles(resultMap);
       resultLayer = L.layerGroup().addTo(resultMap);
     }
     resultLayer.clearLayers();
   }
 
-  function drawResult(r, label = '') {
-    L.polyline([r.guess, r.target], { color: '#1b2433', weight: 3, dashArray: '6 8' }).addTo(resultLayer);
-    L.marker(r.guess, { icon: pinIcon('guess') }).addTo(resultLayer);
-    L.marker(r.target, { icon: pinIcon('target', label) }).addTo(resultLayer);
+  function openResult({ final = false } = {}) {
+    $('screen-result').classList.toggle('final', final);
+    show('screen-result');
+    ensureResultMap();
+    $('summary').hidden = true;
+    $('share').hidden = true;
+    $('result-bar-wrap').hidden = false;
+    $('btn-next').hidden = false;
   }
 
-  function fitResult(points) {
+  function drawGuessLine(r, label = '') {
+    L.polyline([r.guess, r.target], { color: '#1b2433', weight: 3, dashArray: '6 8' }).addTo(resultLayer);
+    L.marker(r.guess, { icon: U.pinIcon('guess') }).addTo(resultLayer);
+    L.marker(r.target, { icon: U.pinIcon('target', label) }).addTo(resultLayer);
+  }
+
+  function fitResult(bounds) {
     resultMap.invalidateSize();
-    const bounds = L.latLngBounds(points);
     resultMap.fitBounds(bounds, { padding: [60, 60], maxZoom: 15 });
   }
 
   function showRoundResult() {
     const r = state.results[state.results.length - 1];
-    const screen = $('screen-result');
-    screen.classList.remove('final');
-    show('screen-result');
-    ensureResultMap();
-    drawResult(r);
-    fitResult([r.guess, r.target]);
+    openResult();
+    drawGuessLine(r);
+    fitResult(L.latLngBounds([r.guess, r.target]));
 
     $('result-title').textContent = `${fmt(r.points)} puan`;
     $('result-detail').textContent =
       `Tahminin gerçek konumdan ${formatKm(r.km)} uzaktaydı. Toplam: ${fmt(totalScore())}`;
-    $('summary').hidden = true;
     animateBar(r.points / MAX_POINTS);
+    $('btn-next').textContent = state.round >= ROUNDS ? 'Sonuçları gör' : 'Sonraki tur';
+  }
 
-    const last = state.round >= ROUNDS;
-    $('btn-next').textContent = last ? 'Sonuçları gör' : 'Sonraki tur';
+  function showStreakResult(correct, answer, guessed) {
+    openResult({ final: !correct });
+    $('result-bar-wrap').hidden = true;
+
+    const answerLayer = L.geoJSON(Countries.toFeature(answer), {
+      style: { color: '#1f9d5c', weight: 2, fillColor: '#4ad18a', fillOpacity: 0.4 },
+    }).addTo(resultLayer);
+    let bounds = answerLayer.getBounds();
+    if (!correct) {
+      const guessLayer = L.geoJSON(Countries.toFeature(guessed), {
+        style: { color: '#c23a3a', weight: 2, fillColor: '#ff6b6b', fillOpacity: 0.35 },
+      }).addTo(resultLayer);
+      bounds = bounds.extend(guessLayer.getBounds());
+    }
+    L.marker([state.target.lat, state.target.lng], { icon: U.pinIcon('target') }).addTo(resultLayer);
+    resultMap.invalidateSize();
+    resultMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 6 });
+
+    const best = store.get('best.streak', 0);
+    if (correct) {
+      $('result-title').textContent = `Doğru! Burası ${answer.name}`;
+      $('result-detail').textContent = `Serin: ${state.streak}  ·  Rekorun: ${best}`;
+      $('btn-next').textContent = 'Devam et';
+    } else {
+      $('result-title').textContent = `Yanlış! Burası ${answer.name}`;
+      const record = state.streak > 0 && state.streak === best ? ' Yeni rekor!' : ` Rekorun: ${best}`;
+      $('result-detail').textContent =
+        `Senin cevabın: ${guessed.name}. Serin ${state.streak} ülkede bitti.${record}`;
+      $('btn-next').textContent = 'Yeni seri başlat';
+    }
+  }
+
+  function dailyEmoji(points) {
+    if (points == null) return '⬛';
+    if (points >= 4000) return '🟩';
+    if (points >= 2500) return '🟨';
+    if (points >= 1000) return '🟧';
+    return '🟥';
+  }
+
+  function dailyShareText() {
+    const d = state.daily;
+    const squares = Array.from({ length: ROUNDS }, (_, i) =>
+      dailyEmoji(state.results[i] ? state.results[i].points : null)).join('');
+    return `Nereyiz? Günlük #${d.number} · ${U.longDate(d.date)}\n` +
+      `${fmt(totalScore())} / ${fmt(ROUNDS * MAX_POINTS)}\n${squares}`;
   }
 
   function showFinal() {
     const total = totalScore();
-    const best = Number(localStorage.getItem(BEST_KEY) || 0);
-    const isRecord = total > best;
-    if (isRecord) localStorage.setItem(BEST_KEY, String(total));
+    openResult({ final: true });
 
-    $('screen-result').classList.add('final');
-    show('screen-result');
-    ensureResultMap();
-    const allPoints = [];
+    const points = [];
     state.results.forEach((r, i) => {
-      drawResult(r, String(i + 1));
-      allPoints.push(r.guess, r.target);
+      drawGuessLine(r, String(i + 1));
+      points.push(r.guess, r.target);
     });
-    fitResult(allPoints);
+    if (points.length) fitResult(L.latLngBounds(points));
+    else { resultMap.invalidateSize(); resultMap.setView([25, 10], 1); }
 
-    $('result-title').textContent = `Oyun bitti: ${fmt(total)} / ${fmt(ROUNDS * MAX_POINTS)}`;
-    $('result-detail').textContent = isRecord
-      ? 'Yeni rekor!'
-      : `En iyi skorun: ${fmt(Math.max(best, total))}`;
     animateBar(total / (ROUNDS * MAX_POINTS));
 
-    const rows = state.results.map((r, i) =>
-      `<tr><td>${i + 1}. tur</td><td>${formatKm(r.km)}</td><td>${fmt(r.points)}</td></tr>`).join('');
+    const rows = Array.from({ length: ROUNDS }, (_, i) => {
+      const r = state.results[i];
+      return r
+        ? `<tr><td>${i + 1}. tur</td><td>${formatKm(r.km)}</td><td>${fmt(r.points)}</td></tr>`
+        : `<tr><td>${i + 1}. tur</td><td>oynanmadı</td><td>0</td></tr>`;
+    }).join('');
     $('summary').innerHTML = `<tr><th>Tur</th><th>Uzaklık</th><th>Puan</th></tr>${rows}`;
     $('summary').hidden = false;
+
+    if (state.mode === 'daily') {
+      store.set(`daily.${state.daily.key}`, { results: state.results, done: true });
+      const best = store.get('best.daily', 0);
+      if (total > best) store.set('best.daily', total);
+      $('result-title').textContent = `Günlük #${state.daily.number}: ${fmt(total)} / ${fmt(ROUNDS * MAX_POINTS)}`;
+      $('result-detail').textContent = 'Yarın yeni konumlar gelecek. Sonucunu kopyalayıp arkadaşlarına gönder!';
+      $('share-text').textContent = dailyShareText();
+      $('share').hidden = false;
+      $('btn-share').textContent = 'Sonucu kopyala';
+      $('btn-next').hidden = true;
+      return;
+    }
+
+    const best = store.get('best.classic', 0);
+    const isRecord = total > best;
+    if (isRecord) store.set('best.classic', total);
+    $('result-title').textContent = `Oyun bitti: ${fmt(total)} / ${fmt(ROUNDS * MAX_POINTS)}`;
+    $('result-detail').textContent = isRecord ? 'Yeni rekor!' : `En iyi skorun: ${fmt(best)}`;
     $('btn-next').textContent = 'Tekrar oyna';
   }
 
@@ -335,69 +476,52 @@
   }
 
   function onNext() {
-    if ($('screen-result').classList.contains('final')) return newGame();
-    if (state.round >= ROUNDS) return showFinal();
+    if ($('screen-result').classList.contains('final')) return start(state.mode, state.token);
+    if (state.mode !== 'streak' && state.round >= ROUNDS) return showFinal();
     startRound();
   }
 
-  function newGame() {
-    state.round = 0;
-    state.results = [];
-    state.target = null;
-    state.usedSeeds.clear();
-    startRound();
-  }
-
-  function backToStart(message, tokenProblem = false) {
-    show('screen-start');
-    const el = $('start-error');
-    el.textContent = message;
-    el.hidden = false;
-    if (tokenProblem) {
-      localStorage.removeItem(TOKEN_KEY);
-      if (viewer) { viewer.remove(); viewer = null; }
-      $('token').focus();
+  // Menüye dönmeden önce sorulacak bir şey var mı?
+  function confirmLeave() {
+    const inDaily = state.mode === 'daily' && state.daily &&
+      !(store.get(`daily.${state.daily.key}`) || {}).done;
+    if (inDaily && !window.confirm('Günlük oyundan çıkarsan kalan turlar 0 puan sayılır. Çıkmak istiyor musun?')) {
+      return false;
     }
-  }
-
-  function onStart() {
-    const token = $('token').value.trim();
-    $('start-error').hidden = true;
-    if (!token) {
-      $('start-error').textContent = 'Önce Mapillary erişim anahtarını girmelisin.';
-      $('start-error').hidden = false;
-      return;
+    if (inDaily) {
+      store.set(`daily.${state.daily.key}`, { results: state.results, done: true });
     }
-    if (viewer && token !== state.token) { viewer.remove(); viewer = null; }
-    state.token = token;
-    localStorage.setItem(TOKEN_KEY, token);
-    newGame();
+    state.session++;
+    setLoading(false);
+    return true;
   }
 
-  // ---------- Başlat ----------
-
-  function init() {
-    $('token').value = localStorage.getItem(TOKEN_KEY) || '';
-    const best = Number(localStorage.getItem(BEST_KEY) || 0);
-    if (best) $('best').textContent = `En iyi skorun: ${fmt(best)}`;
-
-    $('btn-start').addEventListener('click', onStart);
-    $('token').addEventListener('keydown', (e) => { if (e.key === 'Enter') onStart(); });
+  function init(options) {
+    onMenu = options.onMenu;
     $('btn-guess').addEventListener('click', submitGuess);
     $('btn-next').addEventListener('click', onNext);
+    $('btn-share').addEventListener('click', async () => {
+      const ok = await U.copyText($('share-text').textContent);
+      $('btn-share').textContent = ok ? 'Kopyalandı!' : 'Kopyalanamadı';
+    });
     $('btn-map-toggle').addEventListener('click', () => {
       $('guess-box').classList.toggle('open');
       setTimeout(() => guessMap && guessMap.invalidateSize(), 250);
     });
-
-    // Boşluk tuşu ile tahmin
     document.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && !$('screen-game').hidden && state.guess) {
+      if (e.code === 'Space' && !$('screen-game').hidden && (state.guess || state.guessCountry)) {
         e.preventDefault();
         submitGuess();
       }
     });
   }
 
-  init();
+  function dailyStatus() {
+    const key = U.todayKey();
+    const record = store.get(`daily.${key}`);
+    if (!record) return 'Bugünkü oyun seni bekliyor';
+    return `Bugün oynandı: ${fmt(totalScore(record.results))} puan`;
+  }
+
+  return { init, start, confirmLeave, dailyStatus };
 })();

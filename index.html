@@ -10,12 +10,13 @@
 </head>
 <body>
 
-  <!-- Başlangıç ekranı -->
-  <section id="screen-start" class="screen">
-    <div class="card">
+  <!-- Menü -->
+  <section id="screen-menu" class="screen">
+    <div class="card menu">
       <h1>Nereyiz<span>?</span></h1>
-      <p class="sub">Dünyanın rastgele bir sokağına bırakılırsın. Etrafına bak, ipuçlarını topla ve haritaya iğneni koy. 5 tur, tur başına en fazla 5000 puan.</p>
+      <p class="sub">Dünyanın rastgele bir sokağına bırakılırsın, etrafına bakıp nerede olduğunu bulursun. Ya da coğrafya quizleriyle kendini dene.</p>
 
+      <h3>Sokak görüntüsü modları</h3>
       <label for="token">Mapillary erişim anahtarı</label>
       <input id="token" type="password" placeholder="MLY|1234567890|abcdef…" autocomplete="off" spellcheck="false">
       <p class="hint">
@@ -23,24 +24,56 @@
         → <em>Register application</em> → <em>Client token</em>. Anahtar yalnızca bu tarayıcıda saklanır.
       </p>
 
-      <button id="btn-start" class="primary">Oyuna başla</button>
-      <p id="start-error" class="error" hidden></p>
-      <p id="best" class="best"></p>
+      <div class="modes">
+        <button class="mode" data-mode="classic">
+          <strong>Klasik</strong>
+          <span>5 tur. Haritaya iğne koy, uzaklığa göre puan al.</span>
+          <em id="stat-classic"></em>
+        </button>
+        <button class="mode" data-mode="daily">
+          <strong>Günlük meydan okuma</strong>
+          <span>Herkese aynı 5 konum, günde bir hak. Skorunu arkadaşlarınla paylaş.</span>
+          <em id="stat-daily"></em>
+        </button>
+        <button class="mode" data-mode="streak">
+          <strong>Ülke serisi</strong>
+          <span>Sadece ülkeyi bil. Yanılana kadar seri devam eder.</span>
+          <em id="stat-streak"></em>
+        </button>
+      </div>
+
+      <h3>Coğrafya quizleri <small>anahtar gerekmez</small></h3>
+      <div class="modes">
+        <button class="mode" data-quiz="flag">
+          <strong>Bayrak</strong>
+          <span>Bayrağa bak, hangi ülkenin olduğunu seç.</span>
+          <em id="stat-flag"></em>
+        </button>
+        <button class="mode" data-quiz="shape">
+          <strong>Siluet</strong>
+          <span>Sadece sınırların şekli var. Hangi ülke?</span>
+          <em id="stat-shape"></em>
+        </button>
+        <button class="mode" data-quiz="find">
+          <strong>Haritada bul</strong>
+          <span>Adı verilen ülkeyi isimsiz dünya haritasında işaretle.</span>
+          <em id="stat-find"></em>
+        </button>
+      </div>
+
+      <p id="menu-error" class="error" hidden></p>
     </div>
   </section>
 
-  <!-- Oyun ekranı -->
+  <!-- Sokak görüntüsü oyunu -->
   <section id="screen-game" class="screen" hidden>
     <div id="viewer"></div>
 
-    <div id="hud">
-      <div><span class="k">Tur</span><span id="hud-round">1 / 5</span></div>
-      <div><span class="k">Puan</span><span id="hud-score">0</span></div>
-    </div>
+    <button class="menu-btn floating" data-action="menu" type="button">← Menü</button>
 
-    <div id="loading" class="overlay">
-      <div class="spinner"></div>
-      <p id="loading-text">Konum aranıyor…</p>
+    <div id="hud">
+      <div><span class="k" id="hud-k1">Tur</span><span id="hud-v1">1 / 5</span></div>
+      <div><span class="k" id="hud-k2">Puan</span><span id="hud-v2">0</span></div>
     </div>
 
     <div id="guess-box">
@@ -55,16 +88,64 @@
     <div id="result-map"></div>
     <div class="result-panel">
       <h2 id="result-title"></h2>
-      <div class="bar"><div id="result-bar"></div></div>
+      <div class="bar" id="result-bar-wrap"><div id="result-bar"></div></div>
       <p id="result-detail"></p>
       <table id="summary" hidden></table>
-      <button id="btn-next" class="primary">Sonraki tur</button>
+      <div id="share" hidden>
+        <pre id="share-text"></pre>
+        <button id="btn-share" class="secondary" type="button">Sonucu kopyala</button>
+      </div>
+      <div class="actions">
+        <button id="btn-next" class="primary">Sonraki tur</button>
+        <button class="secondary" data-action="menu" type="button" id="btn-result-menu">Menü</button>
+      </div>
     </div>
   </section>
 
+  <!-- Quiz -->
+  <section id="screen-quiz" class="screen" hidden>
+    <header class="quiz-top">
+      <button class="menu-btn" data-action="menu" type="button">← Menü</button>
+      <h2 id="quiz-title"></h2>
+      <div class="quiz-stats">
+        <span id="quiz-progress"></span>
+        <span id="quiz-score"></span>
+      </div>
+    </header>
+
+    <main class="quiz-body">
+      <div id="quiz-question">
+        <p id="quiz-ask"></p>
+        <div id="quiz-prompt"></div>
+        <div id="quiz-choices"></div>
+        <div id="quiz-map"></div>
+        <p id="quiz-feedback"></p>
+        <button id="quiz-next" class="primary" hidden>Sonraki soru</button>
+      </div>
+
+      <div id="quiz-end" class="card" hidden>
+        <h2 id="quiz-end-title"></h2>
+        <p id="quiz-end-detail"></p>
+        <div class="actions">
+          <button id="quiz-again" class="primary">Tekrar oyna</button>
+          <button class="secondary" data-action="menu" type="button">Menü</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <div id="loading" class="overlay" hidden>
+    <div class="spinner"></div>
+    <p id="loading-text">Yükleniyor…</p>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.js"></script>
+  <script src="util.js"></script>
+  <script src="countries.js"></script>
   <script src="locations.js"></script>
   <script src="game.js"></script>
+  <script src="quiz.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
