@@ -250,14 +250,13 @@ window.Street = (() => {
     if (mode === 'daily') {
       const now = new Date();
       state.daily = { key: U.todayKey(now), number: U.dailyNumber(now), date: now };
-      const record = store.get(`daily.${state.daily.key}`);
+      const record = dailyRecord(state.daily.key);
       if (record) {
         // Bugün zaten oynandı (ya da yarıda bırakıldı): sonucu göster
         state.results = record.results;
         if (!record.done) store.set(`daily.${state.daily.key}`, { ...record, done: true });
         return showFinal();
       }
-      store.set(`daily.${state.daily.key}`, { results: [], done: false });
       state.rng = U.seededRandom(`nereyiz-gunluk-${state.daily.key}`);
     }
 
@@ -292,6 +291,10 @@ window.Street = (() => {
         await showImage(target.imageId);
         if (session !== state.session) return;
         setLoading(false);
+        // Günlük hak, ilk görüntü ekrana geldiği anda kullanılmış sayılır
+        if (state.mode === 'daily' && state.round === 0) {
+          store.set(`daily.${state.daily.key}`, { results: [], done: false, started: true });
+        }
         return;
       } catch (err) {
         if (session !== state.session) return;
@@ -314,7 +317,7 @@ window.Street = (() => {
     state.results.push({ target, guess, km, points });
     state.round += 1;
     if (state.mode === 'daily') {
-      store.set(`daily.${state.daily.key}`, { results: state.results, done: false });
+      store.set(`daily.${state.daily.key}`, { results: state.results, done: false, started: true });
     }
     showRoundResult();
   }
@@ -448,7 +451,7 @@ window.Street = (() => {
     $('summary').hidden = false;
 
     if (state.mode === 'daily') {
-      store.set(`daily.${state.daily.key}`, { results: state.results, done: true });
+      store.set(`daily.${state.daily.key}`, { results: state.results, done: true, started: true });
       const best = store.get('best.daily', 0);
       if (total > best) store.set('best.daily', total);
       $('result-title').textContent = `Günlük #${state.daily.number}: ${fmt(total)} / ${fmt(ROUNDS * MAX_POINTS)}`;
@@ -485,13 +488,13 @@ window.Street = (() => {
 
   // Menüye dönmeden önce sorulacak bir şey var mı?
   function confirmLeave() {
-    const inDaily = state.mode === 'daily' && state.daily &&
-      !(store.get(`daily.${state.daily.key}`) || {}).done;
+    const record = state.mode === 'daily' && state.daily ? dailyRecord(state.daily.key) : null;
+    const inDaily = !!record && !record.done;
     if (inDaily && !window.confirm('Günlük oyundan çıkarsan kalan turlar 0 puan sayılır. Çıkmak istiyor musun?')) {
       return false;
     }
     if (inDaily) {
-      store.set(`daily.${state.daily.key}`, { results: state.results, done: true });
+      store.set(`daily.${state.daily.key}`, { results: state.results, done: true, started: true });
     }
     state.session++;
     setLoading(false);
@@ -518,9 +521,21 @@ window.Street = (() => {
     });
   }
 
+  // Sadece gerçekten başlamış günlük oyunlar sayılır. Görüntü hiç yüklenmeden
+  // biten eski kayıtlar (ör. hatalı anahtar) yok sayılır ve silinir.
+  function dailyRecord(key) {
+    const record = store.get(`daily.${key}`);
+    if (!record) return null;
+    if (!record.started && !(record.results || []).length) {
+      store.remove(`daily.${key}`);
+      return null;
+    }
+    return record;
+  }
+
   function dailyStatus() {
     const key = U.todayKey();
-    const record = store.get(`daily.${key}`);
+    const record = dailyRecord(key);
     if (!record) return 'Bugünkü oyun seni bekliyor';
     return `Bugün oynandı: ${fmt(totalScore(record.results))} puan`;
   }
