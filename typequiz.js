@@ -280,6 +280,7 @@ window.TypeQuiz = (() => {
     $('tq-play').hidden = false;
     $('tq-play').dataset.kind = state.kind;
     $('tq-result').hidden = true;
+    Leaderboard.hideTyping();
     $('tq-found').innerHTML = '';
     $('tq-region-name').textContent = REGIONS[region].name;
     $('tq-giveup').hidden = false;
@@ -350,6 +351,16 @@ window.TypeQuiz = (() => {
       : `Rekorun: ${best.score} / ${best.total}`;
     $('tq-result').hidden = false;
     $('tq-result').scrollIntoView({ block: 'nearest' });
+
+    Leaderboard.renderTyping({
+      kind: state.kind,
+      kindName: KINDS[state.kind].title,
+      region: state.region,
+      regionName: REGIONS[state.region].name,
+      score: state.found,
+      total,
+      used,
+    });
   }
 
   function giveUp() {

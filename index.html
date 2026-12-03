@@ -117,17 +117,17 @@
         <pre id="share-text"></pre>
         <button id="btn-share" class="secondary" type="button">Sonucu kopyala</button>
       </div>
-      <div id="board" hidden>
+      <div id="board" class="board" hidden>
         <div class="board-head">
-          <h3>Bugünün sıralaması</h3>
-          <button id="btn-board-refresh" class="link-btn" type="button">Yenile</button>
+          <h3 class="board-title"></h3>
+          <button class="link-btn board-refresh" type="button">Yenile</button>
         </div>
-        <div id="board-form">
-          <input id="nickname" type="text" maxlength="20" placeholder="Takma adın" autocomplete="nickname">
-          <button id="btn-submit-score" class="primary" type="button">Skoru gönder</button>
+        <div class="board-form">
+          <input class="board-nick" type="text" maxlength="20" placeholder="Takma adın" autocomplete="nickname">
+          <button class="primary board-send" type="button">Skoru gönder</button>
         </div>
-        <p id="board-msg"></p>
-        <ol id="board-list"></ol>
+        <p class="board-msg"></p>
+        <ol class="board-list"></ol>
       </div>
       <div class="actions">
         <button id="btn-next" class="primary">Sonraki tur</button>
@@ -200,6 +200,19 @@
             <button id="tq-again" class="primary" type="button">Tekrar oyna</button>
             <button id="tq-choose" class="secondary" type="button">Bölge seç</button>
           </div>
+        </div>
+
+        <div id="tq-board" class="board" hidden>
+          <div class="board-head">
+            <h3 class="board-title"></h3>
+            <button class="link-btn board-refresh" type="button">Yenile</button>
+          </div>
+          <div class="board-form">
+            <input class="board-nick" type="text" maxlength="20" placeholder="Takma adın" autocomplete="nickname">
+            <button class="primary board-send" type="button">Skoru gönder</button>
+          </div>
+          <p class="board-msg"></p>
+          <ol class="board-list"></ol>
         </div>
 
         <div id="tq-map"></div>

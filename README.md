@@ -27,9 +27,10 @@ Süre bitince ya da pes edince bilinmeyenler kırmızıyla gösterilir. Her böl
 
 3. Tarayıcıda http://localhost:8123 adresini aç, anahtarı yapıştır ve oyna.
 
-## Günlük skor tablosu (Supabase)
+## Skor tabloları (Supabase)
 
-Günlük meydan okumayı bitirenler takma adlarıyla ortak bir tabloya yazılır. Kurulum (bir kez, ~5 dakika):
+Yazarak bil quizlerinde her quiz + bölge için ortak bir sıralama var (oyuncunun en iyi skoru, eşitlikte kısa süre).
+Sokak görüntüsü günlük meydan okumasının da kendi günlük sıralaması var. İlk oyunda takma ad sorulur, sonra skorlar otomatik gönderilir. Kurulum (bir kez, ~5 dakika):
 
 1. https://supabase.com adresinde **New project** oluştur (ör. ad: `nereyiz`, bölge: Frankfurt).
 2. **SQL Editor → New query** aç, `supabase/nereyiz.sql` dosyasının içeriğini yapıştır ve **Run** de.
@@ -37,9 +38,9 @@ Günlük meydan okumayı bitirenler takma adlarıyla ortak bir tabloya yazılır
 4. `config.js` içinde `SUPABASE_URL` ve `SUPABASE_KEY` alanlarına yapıştır.
    `secret` / `service_role` anahtarını asla buraya yazma.
 
-Kurallar (veritabanında zorunlu): herkes okuyabilir; skor sadece dün/bugün/yarın için eklenebilir;
-tur puanları 0-5000, toplam turların toplamına eşit olmalı; aynı tarayıcıdan günde tek skor;
-gönderilen skor değiştirilemez ve silinemez. Takma adla çalıştığı için kasıtlı sahte skor tamamen
+Kurallar (veritabanında zorunlu): gönderilen skor değiştirilemez ve silinemez; oyuncu kimlikleri okunamaz.
+Quizlerde skor toplamı aşamaz, süre ve bölge/quiz adları sınırlı. Günlük modda skor sadece dün/bugün/yarın için,
+tur puanları 0-5000 ve aynı tarayıcıdan günde tek skor. Takma adla çalıştığı için kasıtlı sahte skor tamamen
 engellenemez; arkadaş grubu için yeterlidir.
 
 Arkadaşların her biri Mapillary anahtarı almasın istersen kendi anahtarını `config.js` içindeki
