@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nereyiz? — Konum Tahmin Oyunu</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Başlangıç ekranı -->
+  <section id="screen-start" class="screen">
+    <div class="card">
+      <h1>Nereyiz<span>?</span></h1>
+      <p class="sub">Dünyanın rastgele bir sokağına bırakılırsın. Etrafına bak, ipuçlarını topla ve haritaya iğneni koy. 5 tur, tur başına en fazla 5000 puan.</p>
+
+      <label for="token">Mapillary erişim anahtarı</label>
+      <input id="token" type="password" placeholder="MLY|1234567890|abcdef…" autocomplete="off" spellcheck="false">
+      <p class="hint">
+        Ücretsiz alınır: <a href="https://www.mapillary.com/dashboard/developers" target="_blank" rel="noopener">mapillary.com/dashboard/developers</a>
+        → <em>Register application</em> → <em>Client token</em>. Anahtar yalnızca bu tarayıcıda saklanır.
+      </p>
+
+      <button id="btn-start" class="primary">Oyuna başla</button>
+      <p id="start-error" class="error" hidden></p>
+      <p id="best" class="best"></p>
+    </div>
+  </section>
+
+  <!-- Oyun ekranı -->
+  <section id="screen-game" class="screen" hidden>
+    <div id="viewer"></div>
+
+    <div id="hud">
+      <div><span class="k">Tur</span><span id="hud-round">1 / 5</span></div>
+      <div><span class="k">Puan</span><span id="hud-score">0</span></div>
+    </div>
+
+    <div id="loading" class="overlay">
+      <div class="spinner"></div>
+      <p id="loading-text">Konum aranıyor…</p>
+    </div>
+
+    <div id="guess-box">
+      <button id="btn-map-toggle" class="map-toggle" type="button">Harita</button>
+      <div id="guess-map"></div>
+      <button id="btn-guess" class="primary" disabled>Haritaya iğne koy</button>
+    </div>
+  </section>
+
+  <!-- Sonuç ekranı (tur sonu ve oyun sonu) -->
+  <section id="screen-result" class="screen" hidden>
+    <div id="result-map"></div>
+    <div class="result-panel">
+      <h2 id="result-title"></h2>
+      <div class="bar"><div id="result-bar"></div></div>
+      <p id="result-detail"></p>
+      <table id="summary" hidden></table>
+      <button id="btn-next" class="primary">Sonraki tur</button>
+    </div>
+  </section>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.js"></script>
+  <script src="locations.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
