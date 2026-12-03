@@ -16,7 +16,7 @@ Dünyanın rastgele bir sokağına bırakıldığın, etrafa bakıp haritada ner
 
 ## Çalıştırma
 
-1. mapillary.com/dashboard/developers adresinden ücretsiz bir uygulama kaydet ve **Client token** değerini kopyala.
+1. mapillary.com/dashboard/developers adresinden ücretsiz bir uygulama kaydet ve **Access Token** sütunundaki **View** ile çıkan değeri kopyala (`MLY|` ile başlar).
 2. Klasörde bir yerel sunucu başlat:
 
    ```powershell

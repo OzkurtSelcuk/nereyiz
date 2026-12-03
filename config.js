@@ -7,7 +7,7 @@
  *   ASLA "service_role" / "secret" anahtarını buraya yazma.
  *   Boş bırakılırsa skor tablosu kapalı olur, oyun yine çalışır.
  *
- * MAPILLARY_TOKEN: Mapillary "Client token". Doldurursan arkadaşların anahtar girmeden oynar.
+ * MAPILLARY_TOKEN: Mapillary "Access Token" (Developers sayfasında, MLY| ile başlar). Doldurursan arkadaşların anahtar girmeden oynar.
  *   Mapillary bu anahtarı tarayıcıda kullanılmak üzere verir. Boş bırakılırsa herkes
  *   menüde kendi anahtarını girer.
  */

@@ -40,9 +40,9 @@
     }
     if (!/^MLY\|\d+\|[A-Za-z0-9]+$/.test(token)) {
       const hint = /^\d+$/.test(token)
-        ? 'Bu bir Client ID gibi görünüyor.'
-        : 'Bu bir Mapillary Client Token gibi görünmüyor.';
-      showMenu(`${hint} Developers sayfasında uygulamanın "Client Token" değerini kopyala: MLY| ile başlar ve yaklaşık 50 karakterdir.`);
+        ? 'Bu bir App ID gibi görünüyor.'
+        : 'Bu bir Mapillary Access Token gibi görünmüyor.';
+      showMenu(`${hint} Developers sayfasında uygulamanın satırında "Access Token" altındaki View'a tıklayıp çıkan değeri kopyala: MLY| ile başlar ve yaklaşık 50 karakterdir.`);
       $('token').focus();
       return;
     }
