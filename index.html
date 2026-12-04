@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nereyiz? — Coğrafya Quizleri</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -14,6 +14,12 @@
     <div class="card menu">
       <h1>Nereyiz<span>?</span></h1>
       <p class="sub">Ne kadar coğrafya biliyorsun? Süre dolmadan ülkeleri, başkentleri ve bayrakları yaz, haritayı doldur.</p>
+
+      <div id="menu-player" class="menu-player" hidden>
+        <label for="menu-nick">Takma adın</label>
+        <input id="menu-nick" type="text" maxlength="20" placeholder="Sıralamada görünecek ad" autocomplete="nickname">
+        <span id="menu-nick-msg" class="menu-nick-msg">Yazarak bil quizlerinde skorların bu adla sıralamaya otomatik eklenir.</span>
+      </div>
 
       <h3>Yazarak bil <small>süreli, istediğin bölgeyi seç</small></h3>
       <div class="modes">
@@ -53,6 +59,25 @@
         </button>
       </div>
 
+      <div id="menu-ranks" hidden>
+        <h3>Sıralamalar <small>herkesin en iyi skoru</small></h3>
+        <div class="rank-pick">
+          <select id="rank-kind" aria-label="Quiz"></select>
+          <select id="rank-region" aria-label="Bölge"></select>
+        </div>
+        <div id="menu-board" class="board">
+          <div class="board-head">
+            <h3 class="board-title"></h3>
+            <button class="link-btn board-refresh" type="button">Yenile</button>
+          </div>
+          <div class="board-form" hidden>
+            <input class="board-nick" type="text" maxlength="20">
+            <button class="primary board-send" type="button">Gönder</button>
+          </div>
+          <p class="board-msg"></p>
+          <ol class="board-list"></ol>
+        </div>
+      </div>
 
       <p id="menu-error" class="error" hidden></p>
     </div>
@@ -150,13 +175,13 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="config.js"></script>
-  <script src="util.js"></script>
-  <script src="countries.js"></script>
-  <script src="leaderboard.js"></script>
-  <script src="quiz.js"></script>
-  <script src="data/meta.js"></script>
-  <script src="typequiz.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=2"></script>
+  <script src="util.js?v=2"></script>
+  <script src="countries.js?v=2"></script>
+  <script src="leaderboard.js?v=2"></script>
+  <script src="quiz.js?v=2"></script>
+  <script src="data/meta.js?v=2"></script>
+  <script src="typequiz.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

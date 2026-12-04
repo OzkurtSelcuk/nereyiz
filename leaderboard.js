@@ -137,10 +137,25 @@ window.Leaderboard = (() => {
   // ---------- Yazarak bil ----------
 
   let typingBoard = null;
+  let menuBoard = null;
+
+  // Bir quiz + bölge sıralamasını okuyup gösteren ortak parçalar
+  function typingView(kind, region) {
+    return {
+      load: () => select(`typing_best?kind=eq.${kind}&region=eq.${region}` +
+        '&select=nickname,score,total,used_seconds&order=score.desc,used_seconds.asc,created_at.asc&limit=30'),
+      isMine: (r) => r.nickname === store.get('nickname'),
+      row: (r, i) => `<span class="rank">${i + 1}</span>
+        <span class="name">${escapeHtml(r.nickname)}</span>
+        <span class="extra">${mmss(r.used_seconds)}</span>
+        <span class="pts">${r.score} / ${r.total}</span>`,
+    };
+  }
 
   function renderTyping({ kind, kindName, region, regionName, score, total, used }) {
     const sent = { done: false };
     return typingBoard.show({
+      ...typingView(kind, region),
       title: `Sıralama: ${kindName}, ${regionName}`,
       needsSend: score > 0,
       async send(nickname) {
@@ -149,23 +164,27 @@ window.Leaderboard = (() => {
         sent.done = true;
         return r;
       },
-      load: () => select(`typing_best?kind=eq.${kind}&region=eq.${region}` +
-        '&select=nickname,score,total,used_seconds&order=score.desc,used_seconds.asc,created_at.asc&limit=30'),
-      isMine: (r) => r.nickname === store.get('nickname'),
-      row: (r, i) => `<span class="rank">${i + 1}</span>
-        <span class="name">${escapeHtml(r.nickname)}</span>
-        <span class="extra">${mmss(r.used_seconds)}</span>
-        <span class="pts">${r.score} / ${r.total}</span>`,
+    });
+  }
+
+  // Menüde, oynamadan sıralamaya bakmak için
+  function renderMenu({ kind, kindName, region, regionName }) {
+    return menuBoard.show({
+      ...typingView(kind, region),
+      title: `${kindName}, ${regionName}`,
+      needsSend: false,
+      send: async () => 'duplicate',
     });
   }
 
   function init() {
     typingBoard = createBoard($('tq-board'));
+    menuBoard = createBoard($('menu-board'));
   }
 
   return {
     init, enabled,
-    renderTyping,
+    renderTyping, renderMenu,
     hideTyping: () => typingBoard && typingBoard.hide(),
   };
 })();

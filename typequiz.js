@@ -397,5 +397,5 @@ window.TypeQuiz = (() => {
     return full ? `${full} bölge tamamlandı` : `${scores.length} bölge denendi`;
   }
 
-  return { init, open, leave, bestSummary, norm, KINDS };
+  return { init, open, leave, bestSummary, norm, KINDS, REGIONS };
 })();
