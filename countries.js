@@ -25,11 +25,11 @@ window.Countries = (() => {
     '036:AU,051:AM,032:AR,028:AG,024:AO,020:AD,012:DZ,008:AL,004:AF,010:AQ'
   ).split(',').map((p) => p.split(':')));
 
-  // Kodu olmayan bölgeler. Haritada ayrı çizilen Somaliland, Somali'ye katılır
-  // (yoksa Somali haritada iki parça görünür). Kuzey Kıbrıs kendi gri bölgesi olarak kalır.
+  // Kodu olmayan bölgeler. Haritada ayrı çizilen Somaliland ve Kuzey Kıbrıs,
+  // Somali'ye ve Kıbrıs'a katılır (yoksa bu ülkeler haritada iki parça görünür).
   const NO_CODE = {
     'Kosovo': { a2: 'XK' },
-    'N. Cyprus': { name: 'Kuzey Kıbrıs' },
+    'N. Cyprus': { a2: 'CY' },
     'Somaliland': { a2: 'SO' },
   };
 
