@@ -8,6 +8,6 @@
  *   Boş bırakılırsa skor tablosu kapalı olur, quizler yine çalışır.
  */
 window.NEREYIZ_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_KEY: '',
+  SUPABASE_URL: 'https://zitrsognlwluwrsocmdt.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_LaLVS20i8LeluH3QdwQK-w_0u1mD9FF',
 };
