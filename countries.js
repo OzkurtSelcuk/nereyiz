@@ -193,9 +193,14 @@ window.Countries = (() => {
     return { type: 'FeatureCollection', features: list.map(toFeature) };
   }
 
-  // Seçili dile göre ülke adı
+  // Seçili dile göre ülke adı; data/meta.js'teki düzenlenmiş adlar önceliklidir
+  // (tarayıcının verdiği "Kongo - Kinşasa" yerine "Kongo Demokratik Cumhuriyeti")
+  let metaByA2 = null;
   function label(c) {
-    return U.lang() === 'en' ? c.nameEn : c.name;
+    if (!metaByA2 && window.NEREYIZ_META) metaByA2 = new Map(window.NEREYIZ_META.map((m) => [m.a2, m]));
+    const m = metaByA2 && c.a2 ? metaByA2.get(c.a2) : null;
+    if (U.lang() === 'en') return (m && m.en) || c.nameEn;
+    return (m && m.name) || c.name;
   }
 
   function byId(id) {

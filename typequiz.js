@@ -4,38 +4,33 @@
 window.TypeQuiz = (() => {
   'use strict';
 
-  const { $, show, store, setLoading, escapeHtml } = U;
+  const { $, show, store, setLoading, escapeHtml, formatTime } = U;
+  const t = (k, v) => I18N.t(k, v);
 
+  // Bölge adları i18n.js içinde (region.<kimlik>)
   const REGIONS = {
-    world: { name: 'Tüm dünya', bounds: [[-56, -170], [75, 190]] },
-    europe: { name: 'Avrupa', bounds: [[34, -25], [71, 50]] },
-    asia: { name: 'Asya', bounds: [[-11, 25], [56, 150]] },
-    africa: { name: 'Afrika', bounds: [[-36, -20], [38, 52]] },
-    namerica: { name: 'Kuzey ve Orta Amerika', bounds: [[6, -170], [72, -52]] },
-    samerica: { name: 'Güney Amerika', bounds: [[-56, -82], [13, -34]] },
-    oceania: { name: 'Okyanusya', bounds: [[-48, 110], [10, 195]] },
+    world: { bounds: [[-56, -170], [75, 190]] },
+    europe: { bounds: [[34, -25], [71, 50]] },
+    asia: { bounds: [[-11, 25], [56, 150]] },
+    africa: { bounds: [[-36, -20], [38, 52]] },
+    namerica: { bounds: [[6, -170], [72, -52]] },
+    samerica: { bounds: [[-56, -82], [13, -34]] },
+    oceania: { bounds: [[-48, 110], [10, 195]] },
   };
+  for (const [id, r] of Object.entries(REGIONS)) {
+    Object.defineProperty(r, 'name', { get: () => t(`region.${id}`), enumerable: true });
+  }
 
+  // Süreler supabase/nereyiz.sql içindeki finish_run ile aynı olmalı
+  const TIME = { world: 900, europe: 360, asia: 360, africa: 360, namerica: 300, samerica: 180, oceania: 180 };
   const KINDS = {
-    countries: {
-      title: 'Ülkeleri yaz',
-      prompt: 'Bir ülke adı yaz…',
-      intro: 'Süre bitmeden bölgedeki bütün ülkeleri yaz. Bildiklerin haritada yeşile boyanır.',
-      time: { world: 900, europe: 360, asia: 360, africa: 360, namerica: 300, samerica: 180, oceania: 180 },
-    },
-    capitals: {
-      title: 'Başkentler',
-      prompt: 'Bir başkent yaz…',
-      intro: 'Ülkelerin başkentlerini istediğin sırayla yaz. Yerel yazımlar da kabul edilir (Viyana / Wien).',
-      time: { world: 900, europe: 360, asia: 360, africa: 360, namerica: 300, samerica: 180, oceania: 180 },
-    },
-    flags: {
-      title: 'Bayrakları yaz',
-      prompt: 'Bir ülke adı yaz…',
-      intro: 'Bayraklara bak ve ülkeleri yaz. Doğru yazdığın ad bayrağın altına yerleşir.',
-      time: { world: 900, europe: 360, asia: 360, africa: 360, namerica: 300, samerica: 180, oceania: 180 },
-    },
+    countries: { prompt: 'tq.promptCountry', intro: 'tq.introCountries', time: TIME },
+    capitals: { prompt: 'tq.promptCapital', intro: 'tq.introCapitals', time: TIME },
+    flags: { prompt: 'tq.promptCountry', intro: 'tq.introFlags', time: TIME },
   };
+  for (const [id, k] of Object.entries(KINDS)) {
+    Object.defineProperty(k, 'title', { get: () => t(`kind.${id}`), enumerable: true });
+  }
 
   const SMALL_KM2 = 5000;   // Bundan küçük ülkeler haritada nokta olarak da gösterilir
 
@@ -224,12 +219,6 @@ window.TypeQuiz = (() => {
     $('tq-count').textContent = `${state.found} / ${state.items.length}`;
   }
 
-  function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
-  }
-
   function updateTimer() {
     $('tq-timer').textContent = formatTime(state.timeLeft);
     $('tq-timer').classList.toggle('low', state.running && state.timeLeft <= 30);
@@ -248,8 +237,7 @@ window.TypeQuiz = (() => {
     $('tq-title').textContent = KINDS[kind].title;
     $('tq-setup').hidden = false;
     $('tq-play').hidden = true;
-    $('tq-intro').textContent = KINDS[kind].intro +
-      (isEn() ? ' Cevap dili: İngilizce (menüden değiştirebilirsin).' : '');
+    $('tq-intro').textContent = t(KINDS[kind].intro);
     renderRegionChoices();
     state.onMenu = onMenu;
   }
@@ -259,10 +247,10 @@ window.TypeQuiz = (() => {
     box.innerHTML = Object.entries(REGIONS).map(([id, r]) => {
       const count = window.NEREYIZ_META.filter((m) => id === 'world' || m.regions.includes(id)).length;
       const best = store.get(bestKey(state.kind, id));
-      const bestText = best ? `Rekor: ${best.score} / ${best.total}` : `${count} ülke`;
+      const bestText = best ? t('tq.best', { score: best.score, total: best.total }) : t('tq.countriesN', { n: count });
       return `<button class="mode region" data-region="${id}">
         <strong>${r.name}</strong>
-        <span>${formatTime(KINDS[state.kind].time[id])} dakika</span>
+        <span>${t('tq.minutes', { time: formatTime(KINDS[state.kind].time[id]) })}</span>
         <em>${bestText}</em>
       </button>`;
     }).join('');
@@ -271,7 +259,7 @@ window.TypeQuiz = (() => {
   async function begin(region) {
     state.region = region;
     if (state.kind === 'countries') {
-      setLoading(true, 'Harita yükleniyor…');
+      setLoading(true, t('tq.loadingMap'));
       try {
         await Countries.load();
       } catch (err) {
@@ -282,6 +270,9 @@ window.TypeQuiz = (() => {
     }
 
     buildItems();
+    // Sunucuda oyun kaydı aç (süreyi sunucu ölçer); hata olursa skor gönderilmez
+    state.run = Leaderboard.startRun('typing', state.kind, region);
+    state.run.catch(() => {});
     state.found = 0;
     state.finished = false;
     state.timeLeft = KINDS[state.kind].time[region];
@@ -297,7 +288,7 @@ window.TypeQuiz = (() => {
     const input = $('tq-input');
     input.value = '';
     input.disabled = false;
-    input.placeholder = KINDS[state.kind].prompt + (isEn() ? ' (İngilizce)' : '');
+    input.placeholder = t(KINDS[state.kind].prompt);
     input.classList.remove('dup');
 
     if (state.kind === 'countries') renderMap();
@@ -352,30 +343,31 @@ window.TypeQuiz = (() => {
 
     const pct = Math.round((state.found / total) * 100);
     let title;
-    if (allFound) title = `Hepsini bildin! ${formatTime(used)} sürede`;
-    else if (state.timeLeft <= 0) title = `Süre doldu: ${state.found} / ${total} (%${pct})`;
-    else title = `${state.found} / ${total} (%${pct})`;
+    if (allFound) title = t('tq.allFound', { time: formatTime(used) });
+    else if (state.timeLeft <= 0) title = t('tq.timeUp', { found: state.found, total, pct });
+    else title = t('tq.result', { found: state.found, total, pct });
     $('tq-result-title').textContent = title;
     $('tq-result-detail').textContent = better
-      ? 'Yeni rekor!'
-      : `Rekorun: ${best.score} / ${best.total}`;
+      ? t('tq.newRecord')
+      : t('tq.yourBest', { score: best.score, total: best.total });
+    state.shareText = t('tq.share', {
+      kind: KINDS[state.kind].title, region: REGIONS[state.region].name,
+      found: state.found, total, time: formatTime(used),
+    });
     $('tq-result').hidden = false;
     $('tq-result').scrollIntoView({ block: 'nearest' });
 
     Leaderboard.renderTyping({
       kind: state.kind,
-      kindName: KINDS[state.kind].title,
       region: state.region,
-      regionName: REGIONS[state.region].name,
       score: state.found,
-      total,
-      used,
+      run: state.run,
     });
   }
 
   function giveUp() {
     if (!state.running) return;
-    if (window.confirm('Pes edip cevapları görmek istiyor musun?')) finish(false);
+    if (window.confirm(t('tq.giveupConfirm'))) finish(false);
   }
 
   function leave() {
@@ -396,6 +388,7 @@ window.TypeQuiz = (() => {
     $('tq-giveup').addEventListener('click', giveUp);
     $('tq-again').addEventListener('click', () => begin(state.region));
     $('tq-choose').addEventListener('click', () => open(state.kind, state.onMenu));
+    $('tq-share').addEventListener('click', (e) => U.share(state.shareText, e.currentTarget));
   }
 
   function bestSummary(kind) {
@@ -404,7 +397,7 @@ window.TypeQuiz = (() => {
       .filter(Boolean);
     if (!scores.length) return '';
     const full = scores.filter((s) => s.score === s.total).length;
-    return full ? `${full} bölge tamamlandı` : `${scores.length} bölge denendi`;
+    return full ? t('tq.regionsDone', { n: full }) : t('tq.regionsTried', { n: scores.length });
   }
 
   return { init, open, leave, bestSummary, norm, KINDS, REGIONS };

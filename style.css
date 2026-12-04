@@ -214,7 +214,7 @@ button {
 .choice.wrong { background: #5a2229; border-color: var(--error); opacity: 1; }
 
 #quiz-map { display: none; }
-#screen-quiz[data-kind="find"] #quiz-map {
+#screen-quiz[data-qtype="find"] #quiz-map {
   display: block;
   width: 100%;
   height: min(520px, 62vh);
@@ -222,9 +222,9 @@ button {
   background: #a9cfe6;
   border: 1px solid #2c374d;
 }
-#screen-quiz[data-kind="find"] #quiz-prompt,
-#screen-quiz[data-kind="find"] #quiz-choices { display: none; }
-#screen-quiz[data-kind="find"] #quiz-question { width: min(1100px, 100%); }
+#screen-quiz[data-qtype="find"] #quiz-prompt,
+#screen-quiz[data-qtype="find"] #quiz-choices { display: none; }
+#screen-quiz[data-qtype="find"] #quiz-question { width: min(1100px, 100%); }
 
 #quiz-feedback { margin: 0; min-height: 1.4em; font-weight: 600; text-align: center; }
 #quiz-feedback.ok { color: var(--good); }
@@ -383,3 +383,13 @@ button {
 #menu-board { max-width: none; margin: 0; }
 #menu-board .board-head h3 { margin: 0 0 6px; text-transform: none; letter-spacing: 0; color: var(--text); font-size: 15px; }
 @media (max-width: 520px) { .menu-player { grid-template-columns: 1fr; } }
+
+/* ---------- Günlük meydan okuma ve paylaşım ---------- */
+.mode.daily { width: 100%; border-color: var(--accent); background: linear-gradient(135deg, #3a2f17, #27324a 60%); }
+.mode.daily strong { text-transform: capitalize; }
+.mode.daily em { color: var(--accent); }
+.share-grid { font-size: 22px; letter-spacing: 2px; margin: 0 0 10px !important; }
+#quiz-end { width: min(560px, 100%); }
+#quiz-board { margin: 22px 0 0; max-width: none; }
+#quiz-board .board-head h3 { font-size: 16px; }
+.share-btn:disabled { opacity: .85; }

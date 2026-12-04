@@ -3,6 +3,7 @@
   'use strict';
 
   const { $, show, store } = U;
+  const t = (k, v) => I18N.t(k, v);
 
   function refreshMenu() {
     for (const kind of ['countries', 'capitals', 'flags']) {
@@ -10,24 +11,43 @@
     }
     for (const kind of ['flag', 'shape', 'find']) {
       const best = Quiz.best(kind);
-      $(`stat-${kind}`).textContent = best !== null ? `Rekor: ${best} / ${Quiz.QUESTIONS}` : '';
+      $(`stat-${kind}`).textContent = best !== null ? t('menu.best', { best, total: Quiz.QUESTIONS }) : '';
     }
+    $('daily-date').textContent = Quiz.dailyLabel();
+    $('daily-status').textContent = Quiz.dailyStatus();
+    nickMessage();
+  }
+
+  // ---------- Dil ----------
+
+  function setupLanguage() {
+    const sel = $('menu-lang');
+    sel.value = U.lang();
+    sel.addEventListener('change', () => {
+      store.set('lang', sel.value);
+      I18N.apply();
+      Leaderboard.relabel();
+      fillRankOptions();
+      refreshMenu();
+      showRanks();
+    });
   }
 
   // ---------- Takma ad ve sıralamalar ----------
 
-  function setupPlayer() {
-    const langSel = $('menu-lang');
-    langSel.value = U.lang();
-    langSel.addEventListener('change', () => store.set('lang', langSel.value));
+  function nickMessage() {
+    const nick = store.get('nickname', '');
+    const msg = $('menu-nick-msg');
+    msg.textContent = nick ? t('menu.nickSaved', { nick }) : t('menu.nickHelp');
+    msg.classList.toggle('ok', !!nick);
+  }
 
+  function setupPlayer() {
     if (!Leaderboard.enabled()) return;
     for (const el of document.querySelectorAll('.nick-part')) el.hidden = false;
     $('menu-ranks').hidden = false;
 
     const input = $('menu-nick');
-    const msg = $('menu-nick-msg');
-    const defaultMsg = msg.textContent;
     let timer = null;
     input.value = store.get('nickname', '') || '';
     input.addEventListener('input', () => {
@@ -36,38 +56,42 @@
         const nick = input.value.trim().slice(0, 20);
         if (nick) store.set('nickname', nick);
         else store.remove('nickname');
-        msg.textContent = nick ? `Kaydedildi. Skorların "${nick}" adıyla gönderilecek.` : defaultMsg;
-        msg.classList.toggle('ok', !!nick);
-      }, 400);
+        nickMessage();
+      }, 300);
     });
 
-    const kindSel = $('rank-kind');
-    const regionSel = $('rank-region');
-    kindSel.innerHTML = Object.entries(TypeQuiz.KINDS)
-      .map(([id, k]) => `<option value="${id}">${k.title}</option>`).join('');
-    regionSel.innerHTML = Object.entries(TypeQuiz.REGIONS)
-      .map(([id, r]) => `<option value="${id}">${r.name}</option>`).join('');
-    kindSel.value = store.get('rankKind', 'countries');
-    regionSel.value = store.get('rankRegion', 'world');
-    if (!kindSel.value) kindSel.value = 'countries';
-    if (!regionSel.value) regionSel.value = 'world';
+    fillRankOptions();
     const onPick = () => {
-      store.set('rankKind', kindSel.value);
-      store.set('rankRegion', regionSel.value);
+      store.set('rankKind', $('rank-kind').value);
+      store.set('rankRegion', $('rank-region').value);
       showRanks();
     };
-    kindSel.addEventListener('change', onPick);
-    regionSel.addEventListener('change', onPick);
+    $('rank-kind').addEventListener('change', onPick);
+    $('rank-region').addEventListener('change', onPick);
+  }
+
+  function fillRankOptions() {
+    const kindSel = $('rank-kind');
+    const regionSel = $('rank-region');
+    const kind = kindSel.value || store.get('rankKind', 'countries');
+    const region = regionSel.value || store.get('rankRegion', 'world');
+    kindSel.innerHTML = [
+      ...Object.keys(TypeQuiz.KINDS).map((id) => `<option value="${id}">${t(`kind.${id}`)}</option>`),
+      `<option value="daily">${t('menu.ranksDaily')}</option>`,
+    ].join('');
+    regionSel.innerHTML = Object.keys(TypeQuiz.REGIONS)
+      .map((id) => `<option value="${id}">${t(`region.${id}`)}</option>`).join('');
+    kindSel.value = kind;
+    regionSel.value = region;
+    if (!kindSel.value) kindSel.value = 'countries';
+    if (!regionSel.value) regionSel.value = 'world';
   }
 
   function showRanks() {
     if (!Leaderboard.enabled()) return;
     const kind = $('rank-kind').value;
-    const region = $('rank-region').value;
-    Leaderboard.renderMenu({
-      kind, kindName: TypeQuiz.KINDS[kind].title,
-      region, regionName: TypeQuiz.REGIONS[region].name,
-    });
+    $('rank-region').hidden = kind === 'daily';
+    Leaderboard.renderMenu(kind, $('rank-region').value);
   }
 
   function showMenu(message = '') {
@@ -92,12 +116,18 @@
 
   function init() {
     removeOldStreetData();
+    I18N.apply();
 
     Leaderboard.init();
     Quiz.init({ onMenu: showMenu });
     TypeQuiz.init({ onMenu: showMenu });
+    setupLanguage();
     setupPlayer();
 
+    $('daily-btn').addEventListener('click', () => {
+      $('menu-error').hidden = true;
+      Quiz.startDaily(showMenu);
+    });
     for (const btn of document.querySelectorAll('[data-type]')) {
       btn.addEventListener('click', () => {
         $('menu-error').hidden = true;
