@@ -9,7 +9,7 @@ window.Quiz = (() => {
   const KINDS = {
     flag: { title: 'Bayrak', ask: () => 'Bu bayrak hangi ülkenin?', minArea: 0 },
     shape: { title: 'Siluet', ask: () => 'Bu siluet hangi ülkenin?', minArea: 5000 },
-    find: { title: 'Haritada bul', ask: (c) => `${c.name} nerede?`, minArea: 15000 },
+    find: { title: 'Haritada bul', ask: (c) => `${Countries.label(c)} nerede?`, minArea: 15000 },
   };
 
   const LAND = { color: '#8a7f6a', weight: 0.6, fillColor: '#efe6d2', fillOpacity: 1 };
@@ -109,7 +109,7 @@ window.Quiz = (() => {
     const near = Countries.nearest(q, state.pool, 12);
     const options = U.shuffle([q, ...U.shuffle(near).slice(0, 3)]);
     $('quiz-choices').innerHTML = options
-      .map((c) => `<button class="choice" data-id="${U.escapeHtml(c.id)}">${U.escapeHtml(c.name)}</button>`)
+      .map((c) => `<button class="choice" data-id="${U.escapeHtml(c.id)}">${U.escapeHtml(Countries.label(c))}</button>`)
       .join('');
   }
 
@@ -147,9 +147,9 @@ window.Quiz = (() => {
     $('quiz-score').textContent = `${state.score} doğru`;
     const fb = $('quiz-feedback');
     fb.className = correct ? 'ok' : 'bad';
-    if (correct) fb.textContent = `Doğru! ${q.name}`;
-    else if (clicked) fb.textContent = `Yanlış, orası ${clicked.name}. ${q.name} yeşille gösterildi.`;
-    else fb.textContent = `Yanlış. Doğru cevap: ${q.name}`;
+    if (correct) fb.textContent = `Doğru! ${Countries.label(q)}`;
+    else if (clicked) fb.textContent = `Yanlış, orası ${Countries.label(clicked)}. ${Countries.label(q)} yeşille gösterildi.`;
+    else fb.textContent = `Yanlış. Doğru cevap: ${Countries.label(q)}`;
 
     const last = state.index >= state.questions.length - 1;
     $('quiz-next').textContent = last ? 'Sonucu gör' : 'Sonraki soru';

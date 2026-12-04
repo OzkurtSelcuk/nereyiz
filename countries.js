@@ -25,11 +25,12 @@ window.Countries = (() => {
     '036:AU,051:AM,032:AR,028:AG,024:AO,020:AD,012:DZ,008:AL,004:AF,010:AQ'
   ).split(',').map((p) => p.split(':')));
 
-  // Kodu olmayan bölgeler
+  // Kodu olmayan bölgeler. Haritada ayrı çizilen Somaliland, Somali'ye katılır
+  // (yoksa Somali haritada iki parça görünür). Kuzey Kıbrıs kendi gri bölgesi olarak kalır.
   const NO_CODE = {
     'Kosovo': { a2: 'XK' },
     'N. Cyprus': { name: 'Kuzey Kıbrıs' },
-    'Somaliland': { name: 'Somaliland' },
+    'Somaliland': { a2: 'SO' },
   };
 
   // Tarayıcının verdiği uzun adlar yerine kısaları
@@ -42,6 +43,8 @@ window.Countries = (() => {
   ).split(','));
 
   const displayNames = new Intl.DisplayNames(['tr'], { type: 'region' });
+  const displayNamesEn = new Intl.DisplayNames(['en'], { type: 'region' });
+  const NAME_OVERRIDES_EN = { PS: 'Palestine', HK: 'Hong Kong', MO: 'Macau' };
 
   let all = [];
   let loading = null;
@@ -100,26 +103,43 @@ window.Countries = (() => {
   // ---------- Yükleme ----------
 
   function build(raw) {
-    const list = [];
+    // Aynı ülkeye ait parçaları (ör. Somali + Somaliland) tek ülkede birleştir
+    const merged = [];
+    const byA2 = new Map();
     for (const c of raw) {
       if (!c.polygons.length || c.id === '010') continue;   // Antarktika yok
+      c.a2 = ISO[c.id] || (NO_CODE[c.enName] || {}).a2 || null;
+      const host = c.a2 && byA2.get(c.a2);
+      if (host) {
+        if (!ISO[host.id]) host.id = c.id;   // kimlik olarak resmi kodu olan parçayı tut
+        host.polygons.push(...c.polygons);
+        continue;
+      }
+      if (c.a2) byA2.set(c.a2, c);
+      merged.push(c);
+    }
+
+    const list = [];
+    for (const c of merged) {
       // 180. meridyende kesilip birleşmiş halkalar: batı yarısını +360'a taşı
       c.polygons = c.polygons.map((p) => {
         const jumps = p[0].some((pt, i) => i && Math.abs(pt[0] - p[0][i - 1][0]) > 180);
         return jumps ? p.map((r) => r.map(([x, y]) => [x < 0 ? x + 360 : x, y])) : p;
       });
       const extra = NO_CODE[c.enName] || {};
-      const a2 = ISO[c.id] || extra.a2 || null;
+      const a2 = c.a2;
       let name = extra.name || c.enName;
+      let nameEn = c.enName;
       if (a2) {
         try { name = NAME_OVERRIDES[a2] || displayNames.of(a2) || name; } catch { /* bilinmeyen kod */ }
+        try { nameEn = NAME_OVERRIDES_EN[a2] || displayNamesEn.of(a2) || nameEn; } catch { /* bilinmeyen kod */ }
       }
       const polys = c.polygons.map((p) => ({ rings: p, bbox: bboxOf([p[0]]), area: polygonArea(p) }));
       const area = polys.reduce((s, p) => s + p.area, 0);
       const main = polys.reduce((a, b) => (b.area > a.area ? b : a));
       const center = [(main.bbox[1] + main.bbox[3]) / 2, (main.bbox[0] + main.bbox[2]) / 2];
       list.push({
-        id: c.id || c.enName, a2, name, area, center, polys,
+        id: c.id || c.enName, a2, name, nameEn, area, center, polys,
         inQuiz: !!a2 && !NOT_IN_QUIZ.has(a2),
       });
     }
@@ -173,6 +193,11 @@ window.Countries = (() => {
     return { type: 'FeatureCollection', features: list.map(toFeature) };
   }
 
+  // Seçili dile göre ülke adı
+  function label(c) {
+    return U.lang() === 'en' ? c.nameEn : c.name;
+  }
+
   function byId(id) {
     return all.find((c) => c.id === id) || null;
   }
@@ -208,7 +233,7 @@ window.Countries = (() => {
   }
 
   return {
-    load, quizPool, nearest, flagUrl, featureCollection, toFeature, byId, silhouetteSvg,
+    load, quizPool, nearest, flagUrl, featureCollection, toFeature, byId, silhouetteSvg, label,
     get all() { return all; },
   };
 })();

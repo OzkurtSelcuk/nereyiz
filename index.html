@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nereyiz? — Coğrafya Quizleri</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -15,10 +15,15 @@
       <h1>Nereyiz<span>?</span></h1>
       <p class="sub">Ne kadar coğrafya biliyorsun? Süre dolmadan ülkeleri, başkentleri ve bayrakları yaz, haritayı doldur.</p>
 
-      <div id="menu-player" class="menu-player" hidden>
-        <label for="menu-nick">Takma adın</label>
-        <input id="menu-nick" type="text" maxlength="20" placeholder="Sıralamada görünecek ad" autocomplete="nickname">
-        <span id="menu-nick-msg" class="menu-nick-msg">Yazarak bil quizlerinde skorların bu adla sıralamaya otomatik eklenir.</span>
+      <div class="menu-player">
+        <label for="menu-lang">Cevap dili</label>
+        <select id="menu-lang">
+          <option value="tr">Türkçe (Almanya, Viyana)</option>
+          <option value="en">English (Germany, Vienna)</option>
+        </select>
+        <label for="menu-nick" class="nick-part" hidden>Takma adın</label>
+        <input id="menu-nick" class="nick-part" type="text" maxlength="20" placeholder="Sıralamada görünecek ad" autocomplete="nickname" hidden>
+        <span id="menu-nick-msg" class="menu-nick-msg nick-part" hidden>Yazarak bil quizlerinde skorların bu adla sıralamaya otomatik eklenir.</span>
       </div>
 
       <h3>Yazarak bil <small>süreli, istediğin bölgeyi seç</small></h3>
@@ -175,13 +180,13 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="config.js?v=2"></script>
-  <script src="util.js?v=2"></script>
-  <script src="countries.js?v=2"></script>
-  <script src="leaderboard.js?v=2"></script>
-  <script src="quiz.js?v=2"></script>
-  <script src="data/meta.js?v=2"></script>
-  <script src="typequiz.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="config.js?v=3"></script>
+  <script src="util.js?v=3"></script>
+  <script src="countries.js?v=3"></script>
+  <script src="leaderboard.js?v=3"></script>
+  <script src="quiz.js?v=3"></script>
+  <script src="data/meta.js?v=3"></script>
+  <script src="typequiz.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

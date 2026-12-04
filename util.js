@@ -52,5 +52,10 @@ window.U = (() => {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { $, show, haversineKm, shuffle, store, setLoading, escapeHtml };
+  // Cevap dili: 'tr' (varsayılan) ya da 'en'
+  function lang() {
+    return store.get('lang', 'tr') === 'en' ? 'en' : 'tr';
+  }
+
+  return { $, show, haversineKm, shuffle, store, setLoading, escapeHtml, lang };
 })();

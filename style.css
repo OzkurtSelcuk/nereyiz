@@ -374,7 +374,8 @@ button {
 /* ---------- Menü: takma ad ve sıralamalar ---------- */
 .menu-player { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; margin: 0 0 4px; padding: 14px 16px; background: var(--panel-2); border: 1px solid #34405a; border-radius: var(--radius); }
 .menu-player label { font-weight: 700; }
-.menu-player input { margin: 0; }
+.menu-player input, .menu-player select { margin: 0; }
+.menu-player select { padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid #34405a; border-radius: 10px; font: inherit; }
 .menu-nick-msg { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
 .menu-nick-msg.ok { color: var(--good); }
 .rank-pick { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }

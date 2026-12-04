@@ -26,7 +26,7 @@ window.TypeQuiz = (() => {
     capitals: {
       title: 'Başkentler',
       prompt: 'Bir başkent yaz…',
-      intro: 'Ülkelerin başkentlerini istediğin sırayla yaz. Türkçe ya da yerel yazım kabul edilir (Viyana / Vienna).',
+      intro: 'Ülkelerin başkentlerini istediğin sırayla yaz. Yerel yazımlar da kabul edilir (Viyana / Wien).',
       time: { world: 900, europe: 360, asia: 360, africa: 360, namerica: 300, samerica: 180, oceania: 180 },
     },
     flags: {
@@ -57,9 +57,18 @@ window.TypeQuiz = (() => {
       .replace(/[^a-z0-9]/g, '');
   }
 
+  // Cevap dili: Türkçe (tr) ya da İngilizce (en)
+  const isEn = () => U.lang() === 'en';
+  const nameOf = (meta) => (isEn() ? meta.en : meta.name);
+  const capitalOf = (meta) => (isEn() ? meta.enCap : meta.capital);
+  const answerOf = (meta) => (state.kind === 'capitals' ? capitalOf(meta) : nameOf(meta));
+  const byName = (a, b) => nameOf(a.meta).localeCompare(nameOf(b.meta), U.lang());
+
   function answersFor(meta) {
-    if (state.kind === 'capitals') return [meta.capital, ...meta.capAlt];
-    return [meta.name, ...meta.alt];
+    if (state.kind === 'capitals') {
+      return isEn() ? [meta.enCap, ...meta.enCapAlt] : [meta.capital, ...meta.capAlt];
+    }
+    return isEn() ? [meta.en, ...meta.enAlt] : [meta.name, ...meta.alt];
   }
 
   function buildItems() {
@@ -125,11 +134,11 @@ window.TypeQuiz = (() => {
       for (const l of item.layers) l.setStyle(STYLE.found);
       const chip = document.createElement('span');
       chip.className = 'chip found';
-      chip.textContent = item.meta.name;
+      chip.textContent = nameOf(item.meta);
       $('tq-found').prepend(chip);
     } else {
       const slot = item.el.querySelector('.answer');
-      slot.textContent = state.kind === 'capitals' ? item.meta.capital : item.meta.name;
+      slot.textContent = answerOf(item.meta);
       item.el.classList.add('found');
     }
     flash(item);
@@ -196,7 +205,7 @@ window.TypeQuiz = (() => {
     // Bayraklar karışık sırada (alfabetik sıra ipucu verirdi), başkentler ülke adına göre
     const items = state.kind === 'flags'
       ? U.shuffle(state.items)
-      : state.items.slice().sort((a, b) => a.meta.name.localeCompare(b.meta.name, 'tr'));
+      : state.items.slice().sort(byName);
     box.className = state.kind === 'flags' ? 'tq-flags' : 'tq-table';
     for (const item of items) {
       const el = document.createElement('div');
@@ -204,7 +213,7 @@ window.TypeQuiz = (() => {
       if (state.kind === 'flags') {
         el.innerHTML = `<img src="${Countries.flagUrl(item.meta.a2)}" alt="" loading="lazy"><span class="answer"></span>`;
       } else {
-        el.innerHTML = `<span class="q">${escapeHtml(item.meta.name)}</span><span class="answer"></span>`;
+        el.innerHTML = `<span class="q">${escapeHtml(nameOf(item.meta))}</span><span class="answer"></span>`;
       }
       item.el = el;
       box.appendChild(el);
@@ -239,7 +248,8 @@ window.TypeQuiz = (() => {
     $('tq-title').textContent = KINDS[kind].title;
     $('tq-setup').hidden = false;
     $('tq-play').hidden = true;
-    $('tq-intro').textContent = KINDS[kind].intro;
+    $('tq-intro').textContent = KINDS[kind].intro +
+      (isEn() ? ' Cevap dili: İngilizce (menüden değiştirebilirsin).' : '');
     renderRegionChoices();
     state.onMenu = onMenu;
   }
@@ -287,7 +297,7 @@ window.TypeQuiz = (() => {
     const input = $('tq-input');
     input.value = '';
     input.disabled = false;
-    input.placeholder = KINDS[state.kind].prompt;
+    input.placeholder = KINDS[state.kind].prompt + (isEn() ? ' (İngilizce)' : '');
     input.classList.remove('dup');
 
     if (state.kind === 'countries') renderMap();
@@ -320,17 +330,17 @@ window.TypeQuiz = (() => {
 
     // Bilinmeyenleri kırmızıyla göster
     const missed = state.items.filter((i) => !i.found)
-      .sort((a, b) => a.meta.name.localeCompare(b.meta.name, 'tr'));
+      .sort(byName);
     for (const item of missed) {
       if (state.kind === 'countries') {
         for (const l of item.layers) l.setStyle(STYLE.missed);
         const chip = document.createElement('span');
         chip.className = 'chip missed';
-        chip.textContent = item.meta.name;
+        chip.textContent = nameOf(item.meta);
         $('tq-found').appendChild(chip);
       } else {
         item.el.classList.add('missed');
-        item.el.querySelector('.answer').textContent = state.kind === 'capitals' ? item.meta.capital : item.meta.name;
+        item.el.querySelector('.answer').textContent = answerOf(item.meta);
       }
     }
 

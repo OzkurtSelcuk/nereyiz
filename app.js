@@ -17,8 +17,12 @@
   // ---------- Takma ad ve sıralamalar ----------
 
   function setupPlayer() {
+    const langSel = $('menu-lang');
+    langSel.value = U.lang();
+    langSel.addEventListener('change', () => store.set('lang', langSel.value));
+
     if (!Leaderboard.enabled()) return;
-    $('menu-player').hidden = false;
+    for (const el of document.querySelectorAll('.nick-part')) el.hidden = false;
     $('menu-ranks').hidden = false;
 
     const input = $('menu-nick');
