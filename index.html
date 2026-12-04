@@ -3,9 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nereyiz? — Konum Tahmin Oyunu</title>
+  <title>Nereyiz? — Coğrafya Quizleri</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -55,84 +54,7 @@
       </div>
 
 
-      <h3>Sokak görüntüsü <small>deneysel, Mapillary anahtarı gerekir</small></h3>
-      <div id="token-box">
-      <label for="token">Mapillary erişim anahtarı</label>
-      <input id="token" type="password" placeholder="MLY|1234567890|abcdef…" autocomplete="off" spellcheck="false">
-      <p class="hint">
-        Ücretsiz alınır: <a href="https://www.mapillary.com/dashboard/developers" target="_blank" rel="noopener">mapillary.com/dashboard/developers</a>
-        → <em>Register application</em> → <em>Access Token</em> altındaki <em>View</em> (MLY| ile başlar). Anahtar yalnızca bu tarayıcıda saklanır.
-      </p>
-      </div>
-
-      <div class="modes">
-        <button class="mode" data-mode="classic">
-          <strong>Klasik</strong>
-          <span>5 tur. Haritaya iğne koy, uzaklığa göre puan al.</span>
-          <em id="stat-classic"></em>
-        </button>
-        <button class="mode" data-mode="daily">
-          <strong>Günlük meydan okuma</strong>
-          <span>Herkese aynı 5 konum, günde bir hak. Skorunu arkadaşlarınla paylaş.</span>
-          <em id="stat-daily"></em>
-        </button>
-        <button class="mode" data-mode="streak">
-          <strong>Ülke serisi</strong>
-          <span>Sadece ülkeyi bil. Yanılana kadar seri devam eder.</span>
-          <em id="stat-streak"></em>
-        </button>
-      </div>
-
       <p id="menu-error" class="error" hidden></p>
-    </div>
-  </section>
-
-  <!-- Sokak görüntüsü oyunu -->
-  <section id="screen-game" class="screen" hidden>
-    <div id="viewer"></div>
-
-    <button class="menu-btn floating" data-action="menu" type="button">← Menü</button>
-
-    <div id="hud">
-      <div><span class="k" id="hud-k1">Tur</span><span id="hud-v1">1 / 5</span></div>
-      <div><span class="k" id="hud-k2">Puan</span><span id="hud-v2">0</span></div>
-    </div>
-
-    <div id="guess-box">
-      <button id="btn-map-toggle" class="map-toggle" type="button">Harita</button>
-      <div id="guess-map"></div>
-      <button id="btn-guess" class="primary" disabled>Haritaya iğne koy</button>
-    </div>
-  </section>
-
-  <!-- Sonuç ekranı (tur sonu ve oyun sonu) -->
-  <section id="screen-result" class="screen" hidden>
-    <div id="result-map"></div>
-    <div class="result-panel">
-      <h2 id="result-title"></h2>
-      <div class="bar" id="result-bar-wrap"><div id="result-bar"></div></div>
-      <p id="result-detail"></p>
-      <table id="summary" hidden></table>
-      <div id="share" hidden>
-        <pre id="share-text"></pre>
-        <button id="btn-share" class="secondary" type="button">Sonucu kopyala</button>
-      </div>
-      <div id="board" class="board" hidden>
-        <div class="board-head">
-          <h3 class="board-title"></h3>
-          <button class="link-btn board-refresh" type="button">Yenile</button>
-        </div>
-        <div class="board-form">
-          <input class="board-nick" type="text" maxlength="20" placeholder="Takma adın" autocomplete="nickname">
-          <button class="primary board-send" type="button">Skoru gönder</button>
-        </div>
-        <p class="board-msg"></p>
-        <ol class="board-list"></ol>
-      </div>
-      <div class="actions">
-        <button id="btn-next" class="primary">Sonraki tur</button>
-        <button class="secondary" data-action="menu" type="button" id="btn-result-menu">Menü</button>
-      </div>
     </div>
   </section>
 
@@ -228,13 +150,10 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.js"></script>
   <script src="config.js"></script>
   <script src="util.js"></script>
   <script src="countries.js"></script>
-  <script src="locations.js"></script>
   <script src="leaderboard.js"></script>
-  <script src="game.js"></script>
   <script src="quiz.js"></script>
   <script src="data/meta.js"></script>
   <script src="typequiz.js"></script>

@@ -1,11 +1,10 @@
-/* Skor tabloları (Supabase REST API)
- * - Günlük meydan okuma (sokak görüntüsü): daily_scores
- * - Yazarak bil quizleri: typing_scores (+ typing_best görünümü)
+/* Yazarak bil quizleri skor tablosu (Supabase REST API)
+ * Yazma: typing_scores tablosu, okuma: typing_best görünümü (her oyuncunun en iyi skoru)
  */
 window.Leaderboard = (() => {
   'use strict';
 
-  const { $, store, fmt, escapeHtml } = U;
+  const { $, store, escapeHtml } = U;
 
   const cfg = window.NEREYIZ_CONFIG || {};
   const baseUrl = (cfg.SUPABASE_URL || '').replace(/\/+$/, '');
@@ -44,7 +43,7 @@ window.Leaderboard = (() => {
     return res.json();
   }
 
-  // Bu tarayıcıya ait rastgele kimlik (günde tek skor / oyuncu başına en iyi skor için)
+  // Bu tarayıcıya ait rastgele kimlik (oyuncu başına en iyi skor için)
   function playerId() {
     let id = store.get('playerId');
     if (!id) {
@@ -131,45 +130,13 @@ window.Leaderboard = (() => {
     };
   }
 
-  function square(points) {
-    if (points >= 4000) return '🟩';
-    if (points >= 2500) return '🟨';
-    if (points >= 1000) return '🟧';
-    return '🟥';
-  }
-
   function mmss(sec) {
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   }
 
-  // ---------- Günlük meydan okuma ----------
-
-  let dailyBoard = null;
-  let typingBoard = null;
-
-  function renderDaily(date, results) {
-    const submittedKey = `daily.${date}.submitted`;
-    const points = Array.from({ length: 5 }, (_, i) => (results[i] ? results[i].points : 0));
-    const total = points.reduce((a, b) => a + b, 0);
-    return dailyBoard.show({
-      title: 'Bugünün sıralaması',
-      needsSend: !store.get(submittedKey),
-      async send(nickname) {
-        const r = await insert('daily_scores', { challenge_date: date, nickname, score: total, rounds: points });
-        store.set(submittedKey, nickname);
-        return r;
-      },
-      load: () => select(`daily_scores?challenge_date=eq.${encodeURIComponent(date)}` +
-        '&select=nickname,score,rounds,created_at&order=score.desc,created_at.asc&limit=50'),
-      isMine: (r) => r.nickname === store.get(submittedKey) && r.score === total,
-      row: (r, i) => `<span class="rank">${i + 1}</span>
-        <span class="name">${escapeHtml(r.nickname)}</span>
-        <span class="extra">${r.rounds.map(square).join('')}</span>
-        <span class="pts">${fmt(r.score)}</span>`,
-    });
-  }
-
   // ---------- Yazarak bil ----------
+
+  let typingBoard = null;
 
   function renderTyping({ kind, kindName, region, regionName, score, total, used }) {
     const sent = { done: false };
@@ -193,13 +160,11 @@ window.Leaderboard = (() => {
   }
 
   function init() {
-    dailyBoard = createBoard($('board'));
     typingBoard = createBoard($('tq-board'));
   }
 
   return {
     init, enabled,
-    render: renderDaily,          // game.js bunu kullanıyor
     renderTyping,
     hideTyping: () => typingBoard && typingBoard.hide(),
   };

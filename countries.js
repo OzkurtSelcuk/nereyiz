@@ -97,22 +97,6 @@ window.Countries = (() => {
     return [minX, minY, maxX, maxY];
   }
 
-  function inRing(x, y, ring) {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i];
-      const [xj, yj] = ring[j];
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  }
-
-  function inPolygon(x, y, poly) {
-    if (!inRing(x, y, poly[0])) return false;
-    for (let i = 1; i < poly.length; i++) if (inRing(x, y, poly[i])) return false;
-    return true;
-  }
-
   // ---------- Yükleme ----------
 
   function build(raw) {
@@ -157,44 +141,6 @@ window.Countries = (() => {
   }
 
   // ---------- Sorgular ----------
-
-  function findExact(lat, lng) {
-    const xs = lng < 0 ? [lng, lng + 360] : [lng];
-    for (const c of all) {
-      for (const p of c.polys) {
-        const [x0, y0, x1, y1] = p.bbox;
-        if (lat < y0 || lat > y1) continue;
-        for (const x of xs) {
-          if (x >= x0 && x <= x1 && inPolygon(x, lat, p.rings)) return c;
-        }
-      }
-    }
-    return null;
-  }
-
-  // Sınırlar sadeleştirilmiş olduğu için kıyıdaki noktalar denizde kalabilir:
-  // o zaman en yakın ülkeyi (maxKm içinde) döndür.
-  function find(lat, lng, maxKm = 30) {
-    const exact = findExact(lat, lng);
-    if (exact || maxKm <= 0) return exact;
-    const pad = maxKm / 80;
-    let best = null;
-    let bestKm = maxKm;
-    for (const c of all) {
-      for (const p of c.polys) {
-        const [x0, y0, x1, y1] = p.bbox;
-        const x = lng < x0 - pad ? lng + 360 : lng;
-        if (x < x0 - pad || x > x1 + pad || lat < y0 - pad || lat > y1 + pad) continue;
-        for (const r of p.rings) {
-          for (const [px, py] of r) {
-            const km = U.haversineKm({ lat, lng: x }, { lat: py, lng: px });
-            if (km < bestKm) { bestKm = km; best = c; }
-          }
-        }
-      }
-    }
-    return best;
-  }
 
   function quizPool(minAreaKm2 = 0) {
     return all.filter((c) => c.inQuiz && c.area >= minAreaKm2);
@@ -262,7 +208,7 @@ window.Countries = (() => {
   }
 
   return {
-    load, find, findExact, quizPool, nearest, flagUrl, featureCollection, toFeature, byId, silhouetteSvg,
+    load, quizPool, nearest, flagUrl, featureCollection, toFeature, byId, silhouetteSvg,
     get all() { return all; },
   };
 })();
