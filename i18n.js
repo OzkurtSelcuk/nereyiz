@@ -121,6 +121,7 @@ window.I18N = (() => {
       'err.run_finished': 'Bu oyunun skoru zaten kaydedildi.',
       'err.too_many_runs': 'Çok sık oyun başlatıldı, biraz bekleyip tekrar dene.',
       'err.daily_played': 'Bugünkü meydan okumayı zaten oynadın.',
+      'err.bad_nickname': 'Takma ad 1-20 karakter olmalı.',
     },
 
     en: {
@@ -238,6 +239,7 @@ window.I18N = (() => {
       'err.run_finished': 'This game\'s score was already saved.',
       'err.too_many_runs': 'Too many games started, wait a moment and try again.',
       'err.daily_played': 'You already played today\'s challenge.',
+      'err.bad_nickname': 'Nicknames must be 1-20 characters.',
     },
   };
 

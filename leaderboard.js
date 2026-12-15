@@ -1,7 +1,7 @@
-/* Skor tabloları (Supabase REST API)
- * Hile koruması: oyun başlarken sunucuda bir oyun kaydı açılır (start_run), bitince skor
- * bu kayda yazılır (finish_run). Süreyi sunucu ölçer; tabloya doğrudan yazılamaz.
- * Okuma: typing_best ve daily_best görünümleri.
+/* Skor tabloları (Nereyiz Score API: https://github.com/OzkurtSelcuk/nereyiz-api)
+ * Hile koruması: oyun başlarken sunucuda bir oyun kaydı açılır (POST /runs), bitince skor
+ * bu kayda yazılır (POST /runs/{id}/finish). Süreyi sunucu ölçer; skor doğrudan yazılamaz.
+ * Okuma: GET /leaderboards/typing ve GET /leaderboards/daily.
  */
 window.Leaderboard = (() => {
   'use strict';
@@ -10,32 +10,24 @@ window.Leaderboard = (() => {
   const t = (k, v) => I18N.t(k, v);
 
   const cfg = window.NEREYIZ_CONFIG || {};
-  const baseUrl = (cfg.SUPABASE_URL || '').replace(/\/+$/, '');
-  const key = cfg.SUPABASE_KEY || '';
+  const baseUrl = (cfg.API_URL || '').replace(/\/+$/, '');
 
   function enabled() {
-    return !!(baseUrl && key);
+    return !!baseUrl;
   }
 
   // ---------- REST ----------
 
-  function headers(extra = {}) {
-    const h = { apikey: key, 'Content-Type': 'application/json', ...extra };
-    // Eski tip "anon" anahtar (JWT) Authorization başlığı da ister
-    if (key.startsWith('eyJ')) h.Authorization = `Bearer ${key}`;
-    return h;
-  }
-
-  // Sunucu fonksiyonu çağır; hata kodunu (ör. too_fast) err.code olarak verir
-  async function rpc(name, body) {
-    const res = await fetch(`${baseUrl}/rest/v1/rpc/${name}`, {
-      method: 'POST', headers: headers(), body: JSON.stringify(body),
+  // API'ye POST at; hata kodunu (ör. too_fast) err.code olarak verir
+  async function post(path, body) {
+    const res = await fetch(`${baseUrl}${path}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     const text = await res.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { /* boş yanıt */ }
     if (!res.ok) {
-      const code = (data && data.message) || String(res.status);
+      const code = (data && data.error) || String(res.status);
       const err = new Error(I18N.has(`err.${code}`) ? t(`err.${code}`) : t('board.sendErr'));
       err.code = code;
       throw err;
@@ -43,10 +35,15 @@ window.Leaderboard = (() => {
     return data;
   }
 
-  async function select(path) {
-    const res = await fetch(`${baseUrl}/rest/v1/${path}`, { headers: headers() });
+  async function get(path) {
+    const res = await fetch(`${baseUrl}${path}`);
     if (!res.ok) throw new Error(t('board.loadErr', { status: res.status }));
     return res.json();
+  }
+
+  // Ücretsiz sunucu bir süre istek gelmezse uyur; sayfa açılır açılmaz uyandır.
+  function wake() {
+    if (enabled()) fetch(`${baseUrl}/health`).catch(() => {});
   }
 
   // Bu tarayıcıya ait rastgele kimlik (oyuncu başına en iyi skor için)
@@ -69,7 +66,7 @@ window.Leaderboard = (() => {
   // Günlük meydan okuma bugün oynandıysa err.code === 'daily_played' ile reddedilir.
   function startRun(mode, kind = null, region = null) {
     if (!enabled()) return Promise.resolve(null);
-    return rpc('start_run', { p_player: playerId(), p_mode: mode, p_kind: kind, p_region: region });
+    return post('/runs', { playerId: playerId(), mode, kind, region }).then((run) => run.id);
   }
 
   // Oyun bitince hemen çağrılır: süre sunucuda sabitlenir. Takma ad varsa skor hemen eklenir.
@@ -83,7 +80,7 @@ window.Leaderboard = (() => {
         err.code = 'no_run';
         throw err;
       }
-      const res = await rpc('finish_run', { p_run: id, p_score: score, p_nickname: nickname });
+      const res = await post(`/runs/${id}/finish`, { score, nickname });
       return { id, published: !!(res && res.published) };
     })();
     p.catch(() => {});
@@ -186,7 +183,7 @@ window.Leaderboard = (() => {
       async send(nickname) {
         if (done) return 'duplicate';
         const { id, published } = await finished;
-        if (!published) await rpc('publish_run', { p_run: id, p_nickname: nickname });
+        if (!published) await post(`/runs/${id}/publish`, { nickname });
         done = true;
         return 'ok';
       },
@@ -197,12 +194,15 @@ window.Leaderboard = (() => {
 
   function typingView(kind, region) {
     return {
-      load: () => select(`typing_best?kind=eq.${kind}&region=eq.${region}` +
-        '&select=nickname,score,total,used_seconds&order=score.desc,used_seconds.asc,created_at.asc&limit=30'),
+      load: async () => {
+        const board = await get(`/leaderboards/typing?kind=${encodeURIComponent(kind)}` +
+          `&region=${encodeURIComponent(region)}&limit=30`);
+        return board.entries.map((e) => ({ ...e, total: board.total }));
+      },
       isMine: (r) => r.nickname === store.get('nickname'),
       row: (r, i) => `<span class="rank">${i + 1}</span>
         <span class="name">${escapeHtml(r.nickname)}</span>
-        <span class="extra">${formatTime(r.used_seconds)}</span>
+        <span class="extra">${formatTime(r.usedSeconds)}</span>
         <span class="pts">${r.score} / ${r.total}</span>`,
     };
   }
@@ -230,12 +230,11 @@ window.Leaderboard = (() => {
 
   function dailyView(day) {
     return {
-      load: () => select(`daily_best?day=eq.${day}` +
-        '&select=nickname,score,used_seconds&order=score.desc,used_seconds.asc,created_at.asc&limit=50'),
+      load: async () => (await get(`/leaderboards/daily?day=${encodeURIComponent(day)}&limit=50`)).entries,
       isMine: (r) => r.nickname === store.get('nickname'),
       row: (r, i) => `<span class="rank">${i + 1}</span>
         <span class="name">${escapeHtml(r.nickname)}</span>
-        <span class="extra">${formatTime(r.used_seconds)}</span>
+        <span class="extra">${formatTime(r.usedSeconds)}</span>
         <span class="pts">${r.score} / 10</span>`,
     };
   }
@@ -267,6 +266,7 @@ window.Leaderboard = (() => {
   }
 
   function init() {
+    wake();
     typingBoard = createBoard($('tq-board'));
     menuBoard = createBoard($('menu-board'));
     quizBoard = createBoard($('quiz-board'));

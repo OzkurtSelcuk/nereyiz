@@ -24,20 +24,17 @@ Klasörde bir yerel sunucu başlat ve http://localhost:8123 adresini aç:
 python -m http.server 8123
 ```
 
-## Skor tablosu (Supabase)
+## Skor tablosu
 
 Her quiz + bölge için ortak bir sıralama var (oyuncunun en iyi skoru, eşitlikte kısa süre).
-İlk oyunda takma ad sorulur, sonra skorlar otomatik gönderilir. Kurulum (bir kez, ~5 dakika):
+İlk oyunda takma ad sorulur, sonra skorlar otomatik gönderilir.
 
-1. https://supabase.com adresinde **New project** oluştur (ör. ad: `nereyiz`, bölge: Frankfurt).
-2. **SQL Editor → New query** aç, `supabase/nereyiz.sql` dosyasının içeriğini yapıştır ve **Run** de.
-3. **Project Settings → API Keys** sayfasından **Project URL** ve **publishable** anahtarı kopyala.
-4. `config.js` içinde `SUPABASE_URL` ve `SUPABASE_KEY` alanlarına yapıştır.
-   `secret` / `service_role` anahtarını asla buraya yazma.
+Skorları ayrı bir projede yazdığım **[Nereyiz Score API](https://github.com/OzkurtSelcuk/nereyiz-api)** kaydediyor
+(ASP.NET Core, PostgreSQL). Oyun başlarken sunucuda bir kayıt açılır, bitince süreyi sunucu hesaplar;
+imkânsız derecede hızlı bitirilen oyunlar ve kurallara uymayan skorlar reddedilir.
+API adresi `config.js` içindeki `API_URL` alanında; boş bırakılırsa skor tablosu kapanır, quizler yine çalışır.
 
-Kurallar (veritabanında zorunlu): gönderilen skor değiştirilemez ve silinemez; oyuncu kimlikleri okunamaz;
-skor toplamı aşamaz, süre ve bölge/quiz adları sınırlı. Takma adla çalıştığı için kasıtlı sahte skor
-tamamen engellenemez; arkadaş grubu için yeterlidir.
+Takma adla çalıştığı için kasıtlı sahte skor tamamen engellenemez; arkadaş grubu için yeterlidir.
 
 ## Dosyalar
 
@@ -46,11 +43,11 @@ tamamen engellenemez; arkadaş grubu için yeterlidir.
 - `app.js`: menü ve modlar arası geçiş
 - `typequiz.js`: yazarak bil quizleri
 - `quiz.js`: hızlı quizler
-- `leaderboard.js`: skor tablosu (Supabase)
+- `leaderboard.js`: skor tablosu (Nereyiz Score API)
 - `countries.js`: ülke sınırları, Türkçe adlar, siluet çizimi
 - `util.js`: ortak yardımcılar
-- `config.js`: Supabase ayarları
-- `supabase/nereyiz.sql`: skor tablosu ve kuralları
+- `config.js`: API adresi
+- `supabase/nereyiz.sql`: skor sisteminin eski (Supabase) sürümü, artık kullanılmıyor
 - `data/countries-50m.json`: ülke sınırları (Natural Earth, world-atlas)
 - `data/meta.js`: ülke bölgeleri, başkentler ve alternatif adlar (world-countries verisi + Türkçe yazımlar)
 
